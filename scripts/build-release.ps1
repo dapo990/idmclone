@@ -61,7 +61,8 @@ foreach ($locFile in @("src\IdmClone.App\Localization\Strings.vi.xaml", "src\Idm
     $locPath = Join-Path $RepoRoot $locFile
     if (Test-Path $locPath) {
         $locRaw = Get-Content $locPath -Raw -Encoding UTF8
-        $locUpdated = [regex]::Replace($locRaw, '(x:Key="Loc_Msg_About">IDM Clone v)[0-9]+\.[0-9]+\.[0-9]+', "`${1}$Version")
+        $locUpdated = [regex]::Replace($locRaw, '(x:Key="Loc_AppTitle">IDM Clone v)[0-9]+\.[0-9]+\.[0-9]+', "`${1}$Version")
+        $locUpdated = [regex]::Replace($locUpdated, '(x:Key="Loc_Msg_About">IDM Clone v)[0-9]+\.[0-9]+\.[0-9]+', "`${1}$Version")
         [System.IO.File]::WriteAllText($locPath, $locUpdated, (New-Object System.Text.UTF8Encoding($false)))
     }
 }

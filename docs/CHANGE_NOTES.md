@@ -1,7 +1,7 @@
 # IDM Clone — Change Notes & Quick-Resume Snapshot
 
 ## Quick-Resume Snapshot
-- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.7** Complete & Live-Verified (`dist/`, 56/56 tests, GitHub Releases Updater hardcoded to `dapo990/idmclone` with zero URL input UI, non-intrusive update banner, Options Updates tab, auto-version-bump rule). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, và **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` mỗi khi có thay đổi code**.)*
+- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.8** Complete & Live-Verified (`dist/`, 56/56 tests, GitHub Releases Updater hardcoded to `dapo990/idmclone`, `Loc_AppTitle` + `Loc_Msg_About` auto-synced on every build, published on GitHub Releases). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, và **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` mỗi khi có thay đổi code**.)*
 - **Git Branch / Context**: Initial `master`/`main` repository in `d:\IDM clone`.
 - **Toolchain Note**:
   - **C# (.NET 8 — Active)**: `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe` (8.0.428). Persistence at `%LOCALAPPDATA%\IdmClone\idmclone.db`.
@@ -26,6 +26,11 @@
 ---
 
 ## Chronological Change Log
+
+### 2027-01-01 — C# Edition V2.0.8 (Auto-Sync Window Title `Loc_AppTitle` Version on Every Build)
+- **Files Touched**:
+  - `scripts/build-release.ps1` — Added `Loc_AppTitle` auto-sync alongside `Loc_Msg_About`, `LocalBridgeServer.cs`, and `extension/manifest.json`.
+  - `src/IdmClone.App/Localization/Strings.{vi,en}.xaml`, `src/IdmClone.App/IdmClone.App.csproj`, `src/IdmClone.Core/Bridge/LocalBridgeServer.cs`, `extension/manifest.json` — Bumped to **`2.0.8`** so the main window title bar displays `IDM Clone v2.0.8`.
 
 ### 2027-01-01 — C# Edition V2.0.7 (Hardcode GitHub Releases Repo `dapo990/idmclone` & Remove Manual URL Input)
 - **Files Touched**:
