@@ -1,0 +1,82 @@
+#idm-clone-floating-panel {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 2147483647;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  display: none;
+}
+
+.idm-clone-btn-row {
+  display: flex;
+  align-items: stretch;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #155bb0;
+}
+
+#idm-clone-dl-btn {
+  background: linear-gradient(180deg, #257afd 0%, #1d6fd1 100%);
+  color: #ffffff;
+  border: none;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#idm-clone-dl-btn:hover {
+  background: #155bb0;
+}
+
+#idm-clone-close-btn {
+  background: #164e93;
+  color: #ffffff;
+  border: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 0 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+#idm-clone-close-btn:hover {
+  background: #d63b3b;
+}
+
+#idm-clone-dropdown {
+  display: none;
+  margin-top: 4px;
+  background: #ffffff;
+  border: 1px solid #d5dce4;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  max-width: 320px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+#idm-clone-dropdown.idm-open {
+  display: block;
+}
+
+.idm-clone-stream-opt {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #eef2f6;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: #1a202c;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.idm-clone-stream-opt:hover {
+  background: #edf4fc;
+  color: #1d6fd1;
+}

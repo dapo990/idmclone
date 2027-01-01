@@ -1,0 +1,317 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!-- App & MainWindow -->
+    <sys:String x:Key="Loc_AppTitle">IDM Clone v2.0.5 - Trình Quản Lý Tải Xuống</sys:String>
+    <sys:String x:Key="Loc_Menu_Tasks">_Tác vụ</sys:String>
+    <sys:String x:Key="Loc_Menu_AddNew">Thêm _liên kết tải mới...</sys:String>
+    <sys:String x:Key="Loc_Menu_Exit">_Thoát</sys:String>
+    <sys:String x:Key="Loc_Menu_File">_Tệp tin</sys:String>
+    <sys:String x:Key="Loc_Menu_OpenFile">_Mở tệp</sys:String>
+    <sys:String x:Key="Loc_Menu_OpenFolder">Mở _thư mục chứa</sys:String>
+    <sys:String x:Key="Loc_Menu_RemoveSelected">_Xóa mục đã chọn</sys:String>
+    <sys:String x:Key="Loc_Menu_Downloads">_Tải xuống</sys:String>
+    <sys:String x:Key="Loc_Menu_Resume">_Tiếp tục</sys:String>
+    <sys:String x:Key="Loc_Menu_Stop">_Tạm dừng</sys:String>
+    <sys:String x:Key="Loc_Menu_StopAll">Dừng _tất cả</sys:String>
+    <sys:String x:Key="Loc_Menu_StartQueue">Chạy _hàng đợi</sys:String>
+    <sys:String x:Key="Loc_Menu_StopQueue">Dừ_ng hàng đợi</sys:String>
+    <sys:String x:Key="Loc_Menu_DelCompleted">Xóa mục _đã xong</sys:String>
+    <sys:String x:Key="Loc_Menu_OnComplete">Khi _tải xong</sys:String>
+    <sys:String x:Key="Loc_Menu_Options">_Tùy chọn...</sys:String>
+    <sys:String x:Key="Loc_Menu_View">_Hiển thị</sys:String>
+    <sys:String x:Key="Loc_Menu_ToggleTheme">Đổi giao diện _Sáng / Tối</sys:String>
+    <sys:String x:Key="Loc_Menu_Language">_Ngôn ngữ</sys:String>
+    <sys:String x:Key="Loc_Menu_Help">_Trợ giúp</sys:String>
+    <sys:String x:Key="Loc_Menu_BrowserSetup">Cài đặt _Extension trình duyệt...</sys:String>
+    <sys:String x:Key="Loc_Menu_About">_Giới thiệu IDM Clone</sys:String>
+
+    <!-- Toolbar -->
+    <sys:String x:Key="Loc_Tb_AddUrl">Thêm URL</sys:String>
+    <sys:String x:Key="Loc_Tb_Resume">Tiếp tục</sys:String>
+    <sys:String x:Key="Loc_Tb_Stop">Tạm dừng</sys:String>
+    <sys:String x:Key="Loc_Tb_StopAll">Dừng hết</sys:String>
+    <sys:String x:Key="Loc_Tb_Delete">Xóa</sys:String>
+    <sys:String x:Key="Loc_Tb_DelCompleted">Xóa đã xong</sys:String>
+    <sys:String x:Key="Loc_Tb_StartQueue">Chạy Q</sys:String>
+    <sys:String x:Key="Loc_Tb_StopQueue">Dừng Q</sys:String>
+    <sys:String x:Key="Loc_Tb_Options">Tùy chọn</sys:String>
+    <sys:String x:Key="Loc_Tb_Theme">Giao diện</sys:String>
+    <sys:String x:Key="Loc_Tb_Lang">VI</sys:String>
+
+    <!-- Tree Categories -->
+    <sys:String x:Key="Loc_Tree_All">Tất cả tải xuống</sys:String>
+    <sys:String x:Key="Loc_Tree_Compressed">Tệp nén</sys:String>
+    <sys:String x:Key="Loc_Tree_Documents">Tài liệu</sys:String>
+    <sys:String x:Key="Loc_Tree_Music">Âm nhạc</sys:String>
+    <sys:String x:Key="Loc_Tree_Programs">Phần mềm</sys:String>
+    <sys:String x:Key="Loc_Tree_Video">Video</sys:String>
+    <sys:String x:Key="Loc_Tree_Unfinished">Chưa hoàn tất</sys:String>
+    <sys:String x:Key="Loc_Tree_Finished">Đã hoàn tất</sys:String>
+    <sys:String x:Key="Loc_Tree_Queues">Hàng đợi</sys:String>
+    <sys:String x:Key="Loc_Tree_MainQueue">Hàng đợi chính</sys:String>
+
+    <!-- DataGrid Columns -->
+    <sys:String x:Key="Loc_Col_FileName">Tên tệp</sys:String>
+    <sys:String x:Key="Loc_Col_Q">HĐ</sys:String>
+    <sys:String x:Key="Loc_Col_Size">Dung lượng</sys:String>
+    <sys:String x:Key="Loc_Col_Status">Trạng thái</sys:String>
+    <sys:String x:Key="Loc_Col_TimeLeft">Còn lại</sys:String>
+    <sys:String x:Key="Loc_Col_Rate">Tốc độ</sys:String>
+    <sys:String x:Key="Loc_Col_LastTry">Lần thử cuối</sys:String>
+    <sys:String x:Key="Loc_Col_Description">Mô tả</sys:String>
+
+    <!-- Context Menu -->
+    <sys:String x:Key="Loc_Ctx_Open">Mở tệp</sys:String>
+    <sys:String x:Key="Loc_Ctx_OpenFolder">Mở thư mục chứa</sys:String>
+    <sys:String x:Key="Loc_Ctx_ShowProgress">Hiện cửa sổ tiến độ</sys:String>
+    <sys:String x:Key="Loc_Ctx_CopyUrl">Sao chép URL</sys:String>
+    <sys:String x:Key="Loc_Ctx_Remove">Xóa khỏi danh sách</sys:String>
+    <sys:String x:Key="Loc_Ctx_DeleteDisk">Xóa cả tệp trên đĩa</sys:String>
+
+    <!-- Status Bar & Tray -->
+    <sys:String x:Key="Loc_Sb_Downloads">Tổng tệp: {0}</sys:String>
+    <sys:String x:Key="Loc_Sb_Active">Đang tải: {0}</sys:String>
+    <sys:String x:Key="Loc_Sb_QueueOn"> (Hàng đợi BẬT)</sys:String>
+    <sys:String x:Key="Loc_Sb_Speed">Tốc độ: {0}</sys:String>
+    <sys:String x:Key="Loc_Sb_PowerArmed">Khi xong: {0}</sys:String>
+    <sys:String x:Key="Loc_Sb_BridgeOnline">Bridge: 127.0.0.1:{0}</sys:String>
+    <sys:String x:Key="Loc_Sb_BridgeOffline">Bridge: Ngoại tuyến</sys:String>
+    <sys:String x:Key="Loc_Tray_Show">Mở IDM Clone</sys:String>
+    <sys:String x:Key="Loc_Tray_NoActive">Không có lượt tải đang chạy</sys:String>
+    <sys:String x:Key="Loc_Tray_ShowAllProgress">Hiện tất cả tiến độ đang tải ({0})</sys:String>
+    <sys:String x:Key="Loc_Tray_PauseAll">Tạm dừng tất cả</sys:String>
+    <sys:String x:Key="Loc_Tray_Exit">Thoát</sys:String>
+
+    <!-- Download Status Strings -->
+    <sys:String x:Key="Loc_St_Unknown">Không rõ</sys:String>
+    <sys:String x:Key="Loc_St_Queued">Đang chờ</sys:String>
+    <sys:String x:Key="Loc_St_Connecting">Đang kết nối...</sys:String>
+    <sys:String x:Key="Loc_St_Receiving">Đang nhận ({0})</sys:String>
+    <sys:String x:Key="Loc_St_Paused">Tạm dừng ({0})</sys:String>
+    <sys:String x:Key="Loc_St_Merging">Đang ghép đoạn...</sys:String>
+    <sys:String x:Key="Loc_St_Complete">Hoàn tất</sys:String>
+    <sys:String x:Key="Loc_St_Error">Lỗi: {0}</sys:String>
+    <sys:String x:Key="Loc_St_Failed">Thất bại</sys:String>
+
+    <!-- Common Buttons -->
+    <sys:String x:Key="Loc_Btn_OK">Đồng ý</sys:String>
+    <sys:String x:Key="Loc_Btn_Cancel">Hủy</sys:String>
+    <sys:String x:Key="Loc_Btn_Close">Đóng</sys:String>
+    <sys:String x:Key="Loc_Btn_Browse">Chọn...</sys:String>
+    <sys:String x:Key="Loc_Btn_Apply">Áp dụng</sys:String>
+    <sys:String x:Key="Loc_Btn_Copy">Sao chép</sys:String>
+
+    <!-- AddUrlWindow -->
+    <sys:String x:Key="Loc_AddUrl_Title">Nhập địa chỉ tải xuống mới</sys:String>
+    <sys:String x:Key="Loc_AddUrl_Address">Địa chỉ (URL):</sys:String>
+    <sys:String x:Key="Loc_AddUrl_Headers">Tùy chọn xác thực / Headers (Referer, Cookie, User-Agent)</sys:String>
+    <sys:String x:Key="Loc_AddUrl_Invalid">Vui lòng nhập URL http:// hoặc https:// hợp lệ.</sys:String>
+
+    <!-- DownloadInfoWindow -->
+    <sys:String x:Key="Loc_Info_Title">Thông tin tệp tải xuống</sys:String>
+    <sys:String x:Key="Loc_Info_Url">Liên kết:</sys:String>
+    <sys:String x:Key="Loc_Info_Category">Phân loại:</sys:String>
+    <sys:String x:Key="Loc_Info_SaveAs">Lưu tại:</sys:String>
+    <sys:String x:Key="Loc_Info_Description">Mô tả:</sys:String>
+    <sys:String x:Key="Loc_Info_Connections">Số luồng:</sys:String>
+    <sys:String x:Key="Loc_Info_Later">Tải sau</sys:String>
+    <sys:String x:Key="Loc_Info_Start">Bắt đầu tải</sys:String>
+    <sys:String x:Key="Loc_Info_SizeProbing">Dung lượng: Đang dò...</sys:String>
+    <sys:String x:Key="Loc_Info_SizeVal">Dung lượng: {0}</sys:String>
+    <sys:String x:Key="Loc_Info_ResumeChecking">Tiếp tục tải: Đang kiểm tra...</sys:String>
+    <sys:String x:Key="Loc_Info_ResumeYes">Tiếp tục tải: Có (Đa luồng)</sys:String>
+    <sys:String x:Key="Loc_Info_ResumeNo">Tiếp tục tải: Không (1 luồng)</sys:String>
+    <sys:String x:Key="Loc_Info_SizeUnknown">Dung lượng: Không rõ</sys:String>
+    <sys:String x:Key="Loc_Info_ResumeUnknown">Tiếp tục tải: Không rõ</sys:String>
+    <sys:String x:Key="Loc_Info_HlsBadge">Luồng Video HLS (.m3u8 -> .mp4)</sys:String>
+
+    <!-- DownloadProgressWindow -->
+    <sys:String x:Key="Loc_Prog_TabStatus">Trạng thái tải</sys:String>
+    <sys:String x:Key="Loc_Prog_TabLimiter">Giới hạn tốc độ</sys:String>
+    <sys:String x:Key="Loc_Prog_TabCompletion">Khi hoàn tất</sys:String>
+    <sys:String x:Key="Loc_Prog_Status">Trạng thái:</sys:String>
+    <sys:String x:Key="Loc_Prog_FileSize">Dung lượng tệp:</sys:String>
+    <sys:String x:Key="Loc_Prog_Downloaded">Đã tải:</sys:String>
+    <sys:String x:Key="Loc_Prog_Rate">Tốc độ tải:</sys:String>
+    <sys:String x:Key="Loc_Prog_TimeLeft">Thời gian còn:</sys:String>
+    <sys:String x:Key="Loc_Prog_ResumeCap">Hỗ trợ Resume:</sys:String>
+    <sys:String x:Key="Loc_Prog_SegCaption">Vị trí bắt đầu và tiến độ tải theo từng kết nối:</sys:String>
+    <sys:String x:Key="Loc_Prog_SegColN">Luồng</sys:String>
+    <sys:String x:Key="Loc_Prog_SegColDownloaded">Đã tải</sys:String>
+    <sys:String x:Key="Loc_Prog_SegColInfo">Thông tin</sys:String>
+    <sys:String x:Key="Loc_Prog_UseLimiter">Giới hạn tốc độ cho lượt tải này</sys:String>
+    <sys:String x:Key="Loc_Prog_MaxSpeed">Tốc độ tối đa (KB/s):</sys:String>
+    <sys:String x:Key="Loc_Prog_OpenFolderDone">Mở thư mục đích khi tải hoàn tất</sys:String>
+    <sys:String x:Key="Loc_Prog_OpenFileDone">Tự động mở tệp khi tải hoàn tất</sys:String>
+    <sys:String x:Key="Loc_Prog_ExitWhenDone">Thoát IDM Clone khi tải xong</sys:String>
+    <sys:String x:Key="Loc_Prog_TurnOffPc">Tắt / Ngủ máy tính khi tải xong:</sys:String>
+    <sys:String x:Key="Loc_Prog_WaitAllDownloads">Chờ tất cả lượt đang tải hoàn tất</sys:String>
+    <sys:String x:Key="Loc_Prog_ForceClose">Ép đóng các ứng dụng nếu bị treo</sys:String>
+    <sys:String x:Key="Loc_Prog_CompletionNote">Lưu ý: Sẽ hiện hộp đếm ngược 30 giây an toàn trước khi thực hiện Ngủ, Ngủ đông, Tắt máy, Khởi động lại hoặc Khóa máy.</sys:String>
+    <sys:String x:Key="Loc_Power_None">Không làm gì</sys:String>
+    <sys:String x:Key="Loc_Power_ExitApp">Thoát IDM Clone</sys:String>
+    <sys:String x:Key="Loc_Power_Sleep">Ngủ (Sleep)</sys:String>
+    <sys:String x:Key="Loc_Power_Hibernate">Ngủ đông (Hibernate)</sys:String>
+    <sys:String x:Key="Loc_Power_Shutdown">Tắt máy (Shut down)</sys:String>
+    <sys:String x:Key="Loc_Power_Restart">Khởi động lại (Restart)</sys:String>
+    <sys:String x:Key="Loc_Power_Lock">Khóa máy (Lock)</sys:String>
+    <sys:String x:Key="Loc_Power_Title">IDM Clone - Tác vụ sau khi tải xong</sys:String>
+    <sys:String x:Key="Loc_Power_CountdownMsg">Tải xuống đã hoàn tất. Tác vụ &quot;{0}&quot; sẽ thực hiện sau {1} giây.</sys:String>
+    <sys:String x:Key="Loc_Power_ExecNow">Thực hiện ngay</sys:String>
+    <sys:String x:Key="Loc_Prog_HideDetails">&lt;&lt; Ẩn chi tiết</sys:String>
+    <sys:String x:Key="Loc_Prog_ShowDetails">Hiện chi tiết &gt;&gt;</sys:String>
+    <sys:String x:Key="Loc_Prog_Hide">Ẩn cửa sổ</sys:String>
+    <sys:String x:Key="Loc_Prog_Pause">Tạm dừng</sys:String>
+    <sys:String x:Key="Loc_Prog_Resume">Tiếp tục</sys:String>
+    <sys:String x:Key="Loc_Prog_Yes">Có</sys:String>
+    <sys:String x:Key="Loc_Prog_No">Không</sys:String>
+    <sys:String x:Key="Loc_Prog_Calculating">Đang tính...</sys:String>
+    <sys:String x:Key="Loc_Prog_ReceivingData">Đang nhận dữ liệu...</sys:String>
+    <sys:String x:Key="Loc_Prog_SegReceiving">Đang nhận dữ liệu... {0}</sys:String>
+    <sys:String x:Key="Loc_Prog_SegConnecting">Đang kết nối...</sys:String>
+    <sys:String x:Key="Loc_Prog_SegCompleted">Hoàn tất</sys:String>
+    <sys:String x:Key="Loc_Prog_SegPaused">Tạm dừng</sys:String>
+    <sys:String x:Key="Loc_Prog_SegQueued">Đang chờ</sys:String>
+
+    <!-- DownloadCompleteWindow -->
+    <sys:String x:Key="Loc_Done_Title">Tải xuống hoàn tất</sys:String>
+    <sys:String x:Key="Loc_Done_Banner">Đã tải xuống thành công!</sys:String>
+    <sys:String x:Key="Loc_Done_SavedTo">Lưu tại: {0}</sys:String>
+    <sys:String x:Key="Loc_Done_Size">Dung lượng: {0}</sys:String>
+    <sys:String x:Key="Loc_Done_Open">Mở tệp</sys:String>
+    <sys:String x:Key="Loc_Done_OpenFolder">Mở thư mục</sys:String>
+
+    <!-- OptionsWindow -->
+    <sys:String x:Key="Loc_Opt_Title">Cấu hình IDM Clone</sys:String>
+    <sys:String x:Key="Loc_Opt_TabGeneral">Chung</sys:String>
+    <sys:String x:Key="Loc_Opt_TabCompletion">Khi hoàn tất</sys:String>
+    <sys:String x:Key="Loc_Opt_TabLimiter">Giới hạn tốc độ</sys:String>
+    <sys:String x:Key="Loc_Opt_TabBrowser">Tích hợp trình duyệt</sys:String>
+    <sys:String x:Key="Loc_Opt_DefaultDir">Thư mục lưu mặc định:</sys:String>
+    <sys:String x:Key="Loc_Opt_MaxConn">Số kết nối tối đa mặc định:</sys:String>
+    <sys:String x:Key="Loc_Opt_MaxConcurrent">Số lượt tải đồng thời tối đa:</sys:String>
+    <sys:String x:Key="Loc_Opt_Theme">Giao diện (Theme):</sys:String>
+    <sys:String x:Key="Loc_Opt_Language">Ngôn ngữ (Language):</sys:String>
+    <sys:String x:Key="Loc_Opt_Ffmpeg">FFmpeg (ghép HLS -&gt; MP4):</sys:String>
+    <sys:String x:Key="Loc_Opt_FfmpegReady">FFmpeg đã sẵn sàng: {0}</sys:String>
+    <sys:String x:Key="Loc_Opt_FfmpegMissing">Chưa có FFmpeg (video HLS tạm ghép .ts). Bấm để tự tải:</sys:String>
+    <sys:String x:Key="Loc_Opt_DownloadFfmpeg">Tải FFmpeg tự động</sys:String>
+    <sys:String x:Key="Loc_Opt_ShowComplete">Hiện hộp thoại khi tải xong</sys:String>
+    <sys:String x:Key="Loc_Opt_StartWithWindows">Khởi động IDM Clone cùng Windows (thu gọn xuống khay hệ thống)</sys:String>
+    <sys:String x:Key="Loc_Opt_GlobalLimitEnable">Bật giới hạn tốc độ chung cho mọi lượt tải</sys:String>
+    <sys:String x:Key="Loc_Opt_GlobalMaxSpeed">Tốc độ tối đa toàn cục (KB/s):</sys:String>
+    <sys:String x:Key="Loc_Opt_BrowserTitle">Cài đặt Extension chỉ 1 bước (Chrome / Edge)</sys:String>
+    <sys:String x:Key="Loc_Opt_AutoRegOk">Đã tự động đăng ký Native Messaging cho Chrome &amp; Edge (ID cố định: {0})</sys:String>
+    <sys:String x:Key="Loc_Opt_AutoRegPending">Chưa đăng ký Native Messaging. Hãy bấm Khôi phục đăng ký bên dưới.</sys:String>
+    <sys:String x:Key="Loc_Opt_OpenExtFolder">Mở thư mục Extension</sys:String>
+    <sys:String x:Key="Loc_Opt_RepairReg">Khôi phục đăng ký tự động</sys:String>
+    <sys:String x:Key="Loc_Opt_BrowserSteps">1. Mở Chrome hoặc Edge -> chrome://extensions (hoặc edge://extensions) và bật "Developer mode".&#x0a;2. Bấm "Mở thư mục Extension" bên dưới rồi kéo thả thư mục "extension" vào trang đó (hoặc chọn Load unpacked).&#x0a;Xong! Không cần copy Extension ID hay Bridge Token.</sys:String>
+    <sys:String x:Key="Loc_Opt_Advanced">Nâng cao (Extension ID tùy chỉnh)</sys:String>
+    <sys:String x:Key="Loc_Opt_BridgeTitle">Local Bridge &amp; Native Messaging</sys:String>
+    <sys:String x:Key="Loc_Opt_BridgePort">Cổng Bridge:</sys:String>
+    <sys:String x:Key="Loc_Opt_BridgeToken">Mã Bridge Token:</sys:String>
+    <sys:String x:Key="Loc_Opt_NativeTitle">Thêm Extension ID tùy chỉnh (Không bắt buộc)</sys:String>
+    <sys:String x:Key="Loc_Opt_RegisterHost">Đăng ký ID tùy chỉnh</sys:String>
+
+    <!-- Misc Messages & Scheduler / Batch -->
+    <sys:String x:Key="Loc_Tb_Scheduler">Hẹn giờ</sys:String>
+    <sys:String x:Key="Loc_Menu_Scheduler">_Lập lịch tải (Scheduler)...</sys:String>
+    <sys:String x:Key="Loc_Menu_BatchAdd">Tải hàng _loạt (Danh sách URL)...</sys:String>
+    <sys:String x:Key="Loc_Ctx_MoveToQueue">Chuyển vào hàng đợi</sys:String>
+
+    <sys:String x:Key="Loc_Sched_Title">Lập lịch tải xuống (Scheduler)</sys:String>
+    <sys:String x:Key="Loc_Sched_Queues">Hàng đợi:</sys:String>
+    <sys:String x:Key="Loc_Sched_NewQueue">Hàng đợi mới</sys:String>
+    <sys:String x:Key="Loc_Sched_DeleteQueue">Xóa</sys:String>
+    <sys:String x:Key="Loc_Sched_StartNow">Chạy ngay</sys:String>
+    <sys:String x:Key="Loc_Sched_StopQueue">Dừng</sys:String>
+    <sys:String x:Key="Loc_Sched_TabSchedule">Lịch biểu</sys:String>
+    <sys:String x:Key="Loc_Sched_TabFiles">Danh sách tệp trong hàng đợi</sys:String>
+    <sys:String x:Key="Loc_Sched_StartAt">Bắt đầu tải lúc (HH:mm):</sys:String>
+    <sys:String x:Key="Loc_Sched_OneTime">Chạy một lần vào ngày:</sys:String>
+    <sys:String x:Key="Loc_Sched_Periodic">Lặp lại theo các ngày trong tuần:</sys:String>
+    <sys:String x:Key="Loc_Sched_StopAt">Tự động dừng lúc (HH:mm):</sys:String>
+    <sys:String x:Key="Loc_Sched_WhenDone">Khi tải hết hàng đợi:</sys:String>
+    <sys:String x:Key="Loc_Sched_ForcePower">Ép đóng các ứng dụng nếu bị treo</sys:String>
+    <sys:String x:Key="Loc_Sched_Concurrent">Số tệp tải cùng lúc:</sys:String>
+    <sys:String x:Key="Loc_Sched_ConcurrentSuffix">tệp</sys:String>
+    <sys:String x:Key="Loc_Sched_ColOrder">STT</sys:String>
+    <sys:String x:Key="Loc_Sched_MoveUp">Lên</sys:String>
+    <sys:String x:Key="Loc_Sched_MoveDown">Xuống</sys:String>
+    <sys:String x:Key="Loc_Sched_Remove">Bỏ khỏi Q</sys:String>
+    <sys:String x:Key="Loc_Sched_AddList">Thêm list URL...</sys:String>
+    <sys:String x:Key="Loc_Sched_DaySun">CN</sys:String>
+    <sys:String x:Key="Loc_Sched_DayMon">T2</sys:String>
+    <sys:String x:Key="Loc_Sched_DayTue">T3</sys:String>
+    <sys:String x:Key="Loc_Sched_DayWed">T4</sys:String>
+    <sys:String x:Key="Loc_Sched_DayThu">T5</sys:String>
+    <sys:String x:Key="Loc_Sched_DayFri">T6</sys:String>
+    <sys:String x:Key="Loc_Sched_DaySat">T7</sys:String>
+    <sys:String x:Key="Loc_Sched_NewPrompt">Nhập tên hàng đợi mới:</sys:String>
+    <sys:String x:Key="Loc_Sched_InvalidTime">Vui lòng nhập giờ hợp lệ theo định dạng 24h HH:mm (ví dụ: 02:00 hoặc 23:30).</sys:String>
+
+    <sys:String x:Key="Loc_Batch_Title">Tải hàng loạt (Danh sách URL)</sys:String>
+    <sys:String x:Key="Loc_Batch_UrlsLabel">Danh sách URL cần tải (mỗi dòng 1 link http:// hoặc https://):</sys:String>
+    <sys:String x:Key="Loc_Batch_ImportTxt">Nhập từ .txt...</sys:String>
+    <sys:String x:Key="Loc_Batch_TargetQueue">Đưa vào hàng đợi:</sys:String>
+    <sys:String x:Key="Loc_Batch_SaveTo">Thư mục lưu:</sys:String>
+    <sys:String x:Key="Loc_Batch_AddOnly">Thêm vào hàng đợi</sys:String>
+    <sys:String x:Key="Loc_Batch_AddStart">Thêm &amp; Chạy hàng đợi</sys:String>
+    <sys:String x:Key="Loc_Batch_NoValid">Không tìm thấy URL http:// hoặc https:// hợp lệ nào.</sys:String>
+    <sys:String x:Key="Loc_Info_Queue">Hàng đợi:</sys:String>
+
+    <sys:String x:Key="Loc_Del_Title">Xác nhận xóa khỏi danh sách tải</sys:String>
+    <sys:String x:Key="Loc_Del_PromptSingle">Bạn có chắc muốn xóa mục đã chọn khỏi danh sách tải xuống không?</sys:String>
+    <sys:String x:Key="Loc_Del_PromptMultiple">Bạn có chắc muốn xóa {0} mục đã chọn khỏi danh sách tải xuống không?</sys:String>
+    <sys:String x:Key="Loc_Del_PromptCompleted">Bạn có chắc muốn xóa {0} mục đã hoàn tất khỏi danh sách tải xuống không?</sys:String>
+    <sys:String x:Key="Loc_Del_AlsoDeleteFile">Xóa luôn tệp đã tải trên ổ cứng</sys:String>
+
+    <sys:String x:Key="Loc_Msg_ConfirmDeleteFile">Xóa {0} mục đã chọn VÀ xóa luôn tệp đã tải trên ổ đĩa?</sys:String>
+    <sys:String x:Key="Loc_Msg_ConfirmTitle">Xác nhận xóa</sys:String>
+    <sys:String x:Key="Loc_Msg_About">IDM Clone v2.0.7&#x0a;Trình quản lý tải xuống đa luồng HTTP/HLS tích hợp Chrome &amp; Edge.&#x0a;Phát triển trên .NET 8 WPF.</sys:String>
+
+    <!-- Updater (GitHub Releases) -->
+    <sys:String x:Key="Loc_Menu_CheckUpdate">_Kiểm tra cập nhật...</sys:String>
+    <sys:String x:Key="Loc_Opt_TabUpdates">Cập nhật</sys:String>
+    <sys:String x:Key="Loc_Opt_UpdCurrentVer">Phiên bản hiện tại:</sys:String>
+    <sys:String x:Key="Loc_Opt_UpdAutoCheck">Tự động kiểm tra bản cập nhật mới khi khởi động</sys:String>
+    <sys:String x:Key="Loc_Opt_UpdGitHubRepo">GitHub Repository (owner/repo):</sys:String>
+    <sys:String x:Key="Loc_Opt_UpdRepoHint">Nhập dạng owner/repo hoặc dán link https://github.com/owner/repo. App sẽ đọc bản phát hành mới nhất từ GitHub Releases và chỉ thông báo để bạn tự bấm cập nhật.</sys:String>
+    <sys:String x:Key="Loc_Opt_UpdCheckNow">Kiểm tra cập nhật ngay</sys:String>
+    <sys:String x:Key="Loc_Opt_UpdLastCheck">Kiểm tra gần nhất: {0}</sys:String>
+    <sys:String x:Key="Loc_Opt_UpdLastCheckNever">Chưa kiểm tra lần nào</sys:String>
+    <sys:String x:Key="Loc_Opt_UpdSkipped">Đang bỏ qua phiên bản: v{0}</sys:String>
+    <sys:String x:Key="Loc_Opt_UpdResetSkip">Đặt lại</sys:String>
+
+    <sys:String x:Key="Loc_Upd_BannerText">Có bản cập nhật mới: IDM Clone v{0} (hiện tại: v{1})</sys:String>
+    <sys:String x:Key="Loc_Upd_BannerViewBtn">Xem &amp; Cập nhật</sys:String>
+    <sys:String x:Key="Loc_Upd_TrayTitle">Có bản cập nhật mới cho IDM Clone</sys:String>
+    <sys:String x:Key="Loc_Upd_TrayBody">Phiên bản v{0} đã sẵn sàng. Mở IDM Clone để xem chi tiết và cập nhật.</sys:String>
+
+    <sys:String x:Key="Loc_Upd_Title">Kiểm tra cập nhật - IDM Clone</sys:String>
+    <sys:String x:Key="Loc_Upd_Checking">Đang kiểm tra bản cập nhật mới trên GitHub...</sys:String>
+    <sys:String x:Key="Loc_Upd_AvailableHeader">Có bản cập nhật mới: v{0}</sys:String>
+    <sys:String x:Key="Loc_Upd_UpToDateHeader">Bạn đang dùng phiên bản mới nhất (v{0})</sys:String>
+    <sys:String x:Key="Loc_Upd_NotConfiguredHeader">Chưa cấu hình GitHub Repository</sys:String>
+    <sys:String x:Key="Loc_Upd_ErrorHeader">Không thể kiểm tra cập nhật</sys:String>
+    <sys:String x:Key="Loc_Upd_VersionCompare">Hiện tại: v{0}  →  Mới nhất: v{1}</sys:String>
+    <sys:String x:Key="Loc_Upd_PublishedAt">Ngày phát hành: {0}</sys:String>
+    <sys:String x:Key="Loc_Upd_AssetInfo">Gói tải đề xuất: {0} ({1})</sys:String>
+    <sys:String x:Key="Loc_Upd_NoAsset">Không tìm thấy tệp .exe phù hợp trong bản phát hành này. Bạn có thể mở trang GitHub để tải thủ công.</sys:String>
+    <sys:String x:Key="Loc_Upd_NotesLabel">Nội dung cập nhật (Release Notes):</sys:String>
+    <sys:String x:Key="Loc_Upd_NoNotes">Không có ghi chú phát hành.</sys:String>
+    <sys:String x:Key="Loc_Upd_RepoLabel">GitHub Repo (owner/repo):</sys:String>
+    <sys:String x:Key="Loc_Upd_SaveAndCheck">Lưu &amp; Kiểm tra</sys:String>
+    <sys:String x:Key="Loc_Upd_BtnDownloadInstall">Tải &amp; Cài đặt</sys:String>
+    <sys:String x:Key="Loc_Upd_BtnOpenGitHub">Mở trang GitHub</sys:String>
+    <sys:String x:Key="Loc_Upd_BtnSkip">Bỏ qua bản này</sys:String>
+    <sys:String x:Key="Loc_Upd_BtnRecheck">Kiểm tra lại</sys:String>
+    <sys:String x:Key="Loc_Upd_BtnClose">Đóng</sys:String>
+    <sys:String x:Key="Loc_Upd_BtnCancelDownload">Hủy tải</sys:String>
+    <sys:String x:Key="Loc_Upd_Downloading">Đang tải {0}... {1:F1}% ({2} / {3})</sys:String>
+    <sys:String x:Key="Loc_Upd_Launching">Đã tải xong! Đang khởi chạy trình cài đặt...</sys:String>
+    <sys:String x:Key="Loc_Upd_InvalidRepo">Định dạng GitHub repo không hợp lệ. Vui lòng nhập dạng owner/repo (ví dụ: tenban/idm-clone).</sys:String>
+    <sys:String x:Key="Loc_Upd_DistInstalled">Bản cài đặt (Setup)</sys:String>
+    <sys:String x:Key="Loc_Upd_DistPortable">Bản di động (Portable)</sys:String>
+</ResourceDictionary>

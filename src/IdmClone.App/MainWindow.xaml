@@ -1,0 +1,629 @@
+﻿<Window x:Class="IdmClone.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:IdmClone.App.Helpers"
+        xmlns:controls="clr-namespace:IdmClone.App.Controls"
+        Title="{DynamicResource Loc_AppTitle}"
+        Width="1060" Height="640" MinWidth="960" MinHeight="520"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBgBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+    <Window.TaskbarItemInfo>
+        <TaskbarItemInfo x:Name="MainTaskbarInfo"/>
+    </Window.TaskbarItemInfo>
+    <Window.Resources>
+        <helpers:CategoryToImageConverter x:Key="CatImageConverter"/>
+
+        <Style x:Key="IdmToolbarBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Padding" Value="4,3"/>
+            <Setter Property="Margin" Value="1,1"/>
+            <Setter Property="MinWidth" Value="52"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="2" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ToolbarHoverBgBrush}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ToolbarHoverBorderBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowSelectedBrush}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Glossy 3D Toolbar Gradients -->
+        <LinearGradientBrush x:Key="GlossGreen3D" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#9EF272" Offset="0"/>
+            <GradientStop Color="#2CB644" Offset="0.48"/>
+            <GradientStop Color="#168B2E" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="GlossRed3D" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FF8A8A" Offset="0"/>
+            <GradientStop Color="#E22E2E" Offset="0.48"/>
+            <GradientStop Color="#9F1414" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="GlossBlue3D" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#8FD3FF" Offset="0"/>
+            <GradientStop Color="#2E86E5" Offset="0.48"/>
+            <GradientStop Color="#1453A8" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="GlossGold3D" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FFF29C" Offset="0"/>
+            <GradientStop Color="#F4BD2A" Offset="0.5"/>
+            <GradientStop Color="#C78A0E" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="GlossSilver3D" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#FFFFFF" Offset="0"/>
+            <GradientStop Color="#CBD5E1" Offset="0.5"/>
+            <GradientStop Color="#7A889C" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="GlassSheen" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#A8FFFFFF" Offset="0"/>
+            <GradientStop Color="#10FFFFFF" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="FolderGoldGrad" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FFE885" Offset="0"/>
+            <GradientStop Color="#F3BC30" Offset="0.5"/>
+            <GradientStop Color="#D99812" Offset="1"/>
+        </LinearGradientBrush>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Compact Native IDM Menu Bar -->
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="{DynamicResource Loc_Menu_Tasks}">
+                <MenuItem Header="{DynamicResource Loc_Menu_AddNew}" Click="AddUrl_Click"/>
+                <MenuItem Header="{DynamicResource Loc_Menu_BatchAdd}" Click="BatchDownload_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Loc_Menu_Exit}" Click="ExitApp_Click"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Loc_Menu_File}">
+                <MenuItem Header="{DynamicResource Loc_Menu_OpenFile}" Click="ContextOpen_Click"/>
+                <MenuItem Header="{DynamicResource Loc_Menu_OpenFolder}" Click="ContextOpenFolder_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Loc_Menu_RemoveSelected}" Click="DeleteSelected_Click"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Loc_Menu_Downloads}">
+                <MenuItem Header="{DynamicResource Loc_Menu_Resume}" Click="ResumeSelected_Click"/>
+                <MenuItem Header="{DynamicResource Loc_Menu_Stop}" Click="StopSelected_Click"/>
+                <MenuItem Header="{DynamicResource Loc_Menu_StopAll}" Click="StopAll_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Loc_Menu_StartQueue}" Click="StartQueue_Click"/>
+                <MenuItem Header="{DynamicResource Loc_Menu_StopQueue}" Click="StopQueue_Click"/>
+                <MenuItem Header="{DynamicResource Loc_Menu_Scheduler}" Click="Scheduler_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Loc_Menu_OnComplete}">
+                    <MenuItem x:Name="MenuPowerNone" Header="{DynamicResource Loc_Power_None}" IsCheckable="True" IsChecked="True" Tag="None" Click="SetGlobalPowerAction_Click"/>
+                    <MenuItem x:Name="MenuPowerExit" Header="{DynamicResource Loc_Power_ExitApp}" IsCheckable="True" Tag="ExitApp" Click="SetGlobalPowerAction_Click"/>
+                    <Separator/>
+                    <MenuItem x:Name="MenuPowerSleep" Header="{DynamicResource Loc_Power_Sleep}" IsCheckable="True" Tag="Sleep" Click="SetGlobalPowerAction_Click"/>
+                    <MenuItem x:Name="MenuPowerHibernate" Header="{DynamicResource Loc_Power_Hibernate}" IsCheckable="True" Tag="Hibernate" Click="SetGlobalPowerAction_Click"/>
+                    <MenuItem x:Name="MenuPowerShutdown" Header="{DynamicResource Loc_Power_Shutdown}" IsCheckable="True" Tag="Shutdown" Click="SetGlobalPowerAction_Click"/>
+                    <MenuItem x:Name="MenuPowerRestart" Header="{DynamicResource Loc_Power_Restart}" IsCheckable="True" Tag="Restart" Click="SetGlobalPowerAction_Click"/>
+                    <MenuItem x:Name="MenuPowerLock" Header="{DynamicResource Loc_Power_Lock}" IsCheckable="True" Tag="Lock" Click="SetGlobalPowerAction_Click"/>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Loc_Menu_DelCompleted}" Click="DeleteCompleted_Click"/>
+                <MenuItem Header="{DynamicResource Loc_Menu_Options}" Click="Options_Click"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Loc_Menu_View}">
+                <MenuItem Header="{DynamicResource Loc_Menu_ToggleTheme}" Click="ToggleTheme_Click"/>
+                <MenuItem Header="{DynamicResource Loc_Menu_Language}">
+                    <MenuItem Header="Tiếng Việt (VI)" Click="SetLangVi_Click"/>
+                    <MenuItem Header="English (EN)" Click="SetLangEn_Click"/>
+                </MenuItem>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Loc_Menu_Help}">
+                <MenuItem Header="{DynamicResource Loc_Menu_BrowserSetup}" Click="OptionsBrowser_Click"/>
+                <MenuItem Header="{DynamicResource Loc_Menu_CheckUpdate}" Click="CheckUpdate_Click"/>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Loc_Menu_About}" Click="About_Click"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- Classic IDM Glossy 3D Single-Row Proportional Toolbar (never wraps; scales smoothly with window width >= 960px) -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource ToolbarGradientBrush}"
+                BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="0,0,0,1" Padding="4,2">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.02*"/>
+                    <ColumnDefinition Width="0.98*"/>
+                    <ColumnDefinition Width="0.86*"/>
+                    <ColumnDefinition Width="1.02*"/>
+                    <ColumnDefinition Width="0.84*"/>
+                    <ColumnDefinition Width="1.34*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="0.98*"/>
+                    <ColumnDefinition Width="1.04*"/>
+                    <ColumnDefinition Width="1.18*"/>
+                    <ColumnDefinition Width="1.18*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="1.02*"/>
+                    <ColumnDefinition Width="0.78*"/>
+                </Grid.ColumnDefinitions>
+                <!-- 1. Add URL (Glossy 3D Emerald Beveled Plus) -->
+                <Button Grid.Column="0" Style="{StaticResource IdmToolbarBtnStyle}" Click="AddUrl_Click">
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <Canvas Width="32" Height="32" Margin="0,0,0,1">
+                            <Path Data="M12,4 H20 V12 H28 V20 H20 V28 H12 V20 H4 V12 H12 Z"
+                                  Fill="{StaticResource GlossGreen3D}" Stroke="#106620" StrokeThickness="1.2" StrokeLineJoin="Round"/>
+                            <Path Data="M13,5 H19 V13 H27 V16 C21,17 11,17 5,16 V13 H13 Z"
+                                  Fill="{StaticResource GlassSheen}"/>
+                        </Canvas>
+                        <TextBlock Text="{DynamicResource Loc_Tb_AddUrl}" FontSize="11" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- 2. Resume (Glossy 3D Emerald Play Arrow) -->
+                <Button Grid.Column="1" Style="{StaticResource IdmToolbarBtnStyle}" Click="ResumeSelected_Click">
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <Canvas Width="32" Height="32" Margin="0,0,0,1">
+                            <Ellipse Canvas.Left="2" Canvas.Top="2" Width="28" Height="28"
+                                     Fill="{StaticResource GlossGreen3D}" Stroke="#106620" StrokeThickness="1.2"/>
+                            <Path Data="M4,12 A12,9 0 0,1 28,12 A12,5 0 0,1 4,12 Z" Fill="{StaticResource GlassSheen}"/>
+                            <Path Data="M12,9 L23,16 L12,23 Z" Fill="#FFFFFF" Stroke="#106620" StrokeThickness="0.6" StrokeLineJoin="Round"/>
+                        </Canvas>
+                        <TextBlock Text="{DynamicResource Loc_Tb_Resume}" FontSize="11" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- 3. Stop (Glossy 3D Crimson Red Stop Button) -->
+                <Button Grid.Column="2" Style="{StaticResource IdmToolbarBtnStyle}" Click="StopSelected_Click">
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <Canvas Width="32" Height="32" Margin="0,0,0,1">
+                            <Ellipse Canvas.Left="2" Canvas.Top="2" Width="28" Height="28"
+                                     Fill="{StaticResource GlossRed3D}" Stroke="#7A0F0F" StrokeThickness="1.2"/>
+                            <Path Data="M4,12 A12,9 0 0,1 28,12 A12,5 0 0,1 4,12 Z" Fill="{StaticResource GlassSheen}"/>
+                            <Rectangle Canvas.Left="10.5" Canvas.Top="10.5" Width="11" Height="11" RadiusX="1.2" RadiusY="1.2"
+                                       Fill="#FFFFFF" Stroke="#7A0F0F" StrokeThickness="0.6"/>
+                        </Canvas>
+                        <TextBlock Text="{DynamicResource Loc_Tb_Stop}" FontSize="11" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- 4. Stop All (Overlapping Glossy 3D Red Stop Icons) -->
+                <Button Grid.Column="3" Style="{StaticResource IdmToolbarBtnStyle}" Click="StopAll_Click">
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <Canvas Width="32" Height="32" Margin="0,0,0,1">
+                            <Ellipse Canvas.Left="2" Canvas.Top="3" Width="20" Height="20"
+                                     Fill="{StaticResource GlossRed3D}" Stroke="#7A0F0F" StrokeThickness="1.1"/>
+                            <Rectangle Canvas.Left="8.5" Canvas.Top="9.5" Width="7" Height="7" Fill="#FFFFFF"/>
+                            <Ellipse Canvas.Left="10" Canvas.Top="9" Width="20" Height="20"
+                                     Fill="{StaticResource GlossRed3D}" Stroke="#7A0F0F" StrokeThickness="1.1"/>
+                            <Path Data="M11.5,16 A9,7 0 0,1 28.5,16 A9,3.5 0 0,1 11.5,16 Z" Fill="{StaticResource GlassSheen}"/>
+                            <Rectangle Canvas.Left="16.5" Canvas.Top="15.5" Width="7" Height="7" Fill="#FFFFFF"/>
+                        </Canvas>
+                        <TextBlock Text="{DynamicResource Loc_Tb_StopAll}" FontSize="11" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- 5. Delete (Glossy 3D Crimson Beveled X) -->
+                <Button Grid.Column="4" Style="{StaticResource IdmToolbarBtnStyle}" Click="DeleteSelected_Click">
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <Canvas Width="32" Height="32" Margin="0,0,0,1">
+                            <Path Data="M7,4 L16,13 L25,4 L28,7 L19,16 L28,25 L25,28 L16,19 L7,28 L4,25 L13,16 L4,7 Z"
+                                  Fill="{StaticResource GlossRed3D}" Stroke="#7A0F0F" StrokeThickness="1.1" StrokeLineJoin="Round"/>
+                            <Path Data="M7,5 L16,14 L25,5 L27,7 L19,15 L13,15 L5,7 Z" Fill="{StaticResource GlassSheen}"/>
+                        </Canvas>
+                        <TextBlock Text="{DynamicResource Loc_Tb_Delete}" FontSize="11" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- 6. Del Completed (Shaded White Document + Check + Red X) -->
+                <Button Grid.Column="5" Style="{StaticResource IdmToolbarBtnStyle}" Click="DeleteCompleted_Click">
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <Canvas Width="32" Height="32" Margin="0,0,0,1">
+                            <Path Data="M5,3 H18 L23,8 V27 H5 Z" Fill="#FFFFFF" Stroke="#64748B" StrokeThickness="1.1"/>
+                            <Path Data="M18,3 V8 H23 Z" Fill="#CBD5E1" Stroke="#64748B" StrokeThickness="0.9"/>
+                            <Path Data="M8,11 H19 M8,15 H19 M8,19 H14" Stroke="#3B82F6" StrokeThickness="1.4"/>
+                            <Ellipse Canvas.Left="15" Canvas.Top="15" Width="15" Height="15"
+                                     Fill="{StaticResource GlossGreen3D}" Stroke="#106620" StrokeThickness="1"/>
+                            <Path Data="M18.5,22.5 L21.5,25.5 L27,19.5" Stroke="#FFFFFF" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Canvas>
+                        <TextBlock Text="{DynamicResource Loc_Tb_DelCompleted}" FontSize="11" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Rectangle Grid.Column="6" Width="1" Fill="{DynamicResource BorderBrushMain}" Margin="4,4"/>
+
+                <!-- 7. Options (Interlocking 3D Steel-Blue & Silver Gears) -->
+                <Button Grid.Column="7" Style="{StaticResource IdmToolbarBtnStyle}" Click="Options_Click">
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <Canvas Width="32" Height="32" Margin="0,0,0,1">
+                            <Path Data="M11,3 L14,3 L14.6,5.8 C15.8,6.2 16.8,6.8 17.7,7.5 L20.5,6.4 L22,9 L19.6,11 C19.8,12.1 19.8,13.3 19.6,14.4 L22,16.4 L20.5,19 L17.7,17.9 C16.8,18.6 15.8,19.2 14.6,19.6 L14,22.4 L11,22.4 L10.4,19.6 C9.2,19.2 8.2,18.6 7.3,17.9 L4.5,19 L3,16.4 L5.4,14.4 C5.2,13.3 5.2,12.1 5.4,11 L3,9 L4.5,6.4 L7.3,7.5 C8.2,6.8 9.2,6.2 10.4,5.8 Z"
+                                  Fill="{StaticResource GlossBlue3D}" Stroke="#144A8E" StrokeThickness="1" StrokeLineJoin="Round"/>
+                            <Ellipse Canvas.Left="8.5" Canvas.Top="8.7" Width="8" Height="8" Fill="{DynamicResource ToolbarBgBrush}" Stroke="#144A8E" StrokeThickness="1"/>
+                            <Ellipse Canvas.Left="17.5" Canvas.Top="17.5" Width="12" Height="12" Fill="{StaticResource GlossSilver3D}" Stroke="#475569" StrokeThickness="1"/>
+                            <Ellipse Canvas.Left="21" Canvas.Top="21" Width="5" Height="5" Fill="{DynamicResource ToolbarBgBrush}" Stroke="#475569" StrokeThickness="0.9"/>
+                        </Canvas>
+                        <TextBlock Text="{DynamicResource Loc_Tb_Options}" FontSize="11" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- 8. Scheduler (Glossy 3D Analog Clock & Schedule Dial) -->
+                <Button Grid.Column="8" Style="{StaticResource IdmToolbarBtnStyle}" Click="Scheduler_Click">
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <Canvas Width="32" Height="32" Margin="0,0,0,1">
+                            <Ellipse Canvas.Left="3" Canvas.Top="3" Width="26" Height="26"
+                                     Fill="{StaticResource GlossBlue3D}" Stroke="#144A8E" StrokeThickness="1.1"/>
+                            <Ellipse Canvas.Left="6" Canvas.Top="6" Width="20" Height="20"
+                                     Fill="#FFFFFF" Stroke="#94A3B8" StrokeThickness="0.8"/>
+                            <Path Data="M16,9 V16 L21,18.5" Stroke="#DC2626" StrokeThickness="2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            <Ellipse Canvas.Left="14.5" Canvas.Top="14.5" Width="3" Height="3" Fill="#1E293B"/>
+                            <Path Data="M7,11 A10,6 0 0,1 25,11 A10,3 0 0,1 7,11 Z" Fill="{StaticResource GlassSheen}"/>
+                        </Canvas>
+                        <TextBlock Text="{DynamicResource Loc_Tb_Scheduler}" FontSize="11" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- 8. Start Queue (Document List + Glossy Green Play Badge) -->
+                <Button Grid.Column="9" Style="{StaticResource IdmToolbarBtnStyle}" Click="StartQueue_Click">
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <Canvas Width="32" Height="32" Margin="0,0,0,1">
+                            <Path Data="M4,4 H20 V26 H4 Z" Fill="#FFFFFF" Stroke="#475569" StrokeThickness="1.1"/>
+                            <Path Data="M7,9 H17 M7,13 H17 M7,17 H14 M7,21 H13" Stroke="#2563EB" StrokeThickness="1.5"/>
+                            <Ellipse Canvas.Left="15" Canvas.Top="15" Width="15" Height="15"
+                                     Fill="{StaticResource GlossGreen3D}" Stroke="#106620" StrokeThickness="1"/>
+                            <Path Data="M20.5,18.5 L26.5,22.5 L20.5,26.5 Z" Fill="#FFFFFF"/>
+                        </Canvas>
+                        <TextBlock Text="{DynamicResource Loc_Tb_StartQueue}" FontSize="11" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- 9. Stop Queue (Document List + Glossy Red Stop Badge) -->
+                <Button Grid.Column="10" Style="{StaticResource IdmToolbarBtnStyle}" Click="StopQueue_Click">
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <Canvas Width="32" Height="32" Margin="0,0,0,1">
+                            <Path Data="M4,4 H20 V26 H4 Z" Fill="#FFFFFF" Stroke="#475569" StrokeThickness="1.1"/>
+                            <Path Data="M7,9 H17 M7,13 H17 M7,17 H14 M7,21 H13" Stroke="#64748B" StrokeThickness="1.5"/>
+                            <Ellipse Canvas.Left="15" Canvas.Top="15" Width="15" Height="15"
+                                     Fill="{StaticResource GlossRed3D}" Stroke="#7A0F0F" StrokeThickness="1"/>
+                            <Rectangle Canvas.Left="19.5" Canvas.Top="19.5" Width="6" Height="6" Fill="#FFFFFF"/>
+                        </Canvas>
+                        <TextBlock Text="{DynamicResource Loc_Tb_StopQueue}" FontSize="11" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Rectangle Grid.Column="11" Width="1" Fill="{DynamicResource BorderBrushMain}" Margin="4,4"/>
+
+                <!-- 10. Theme (Glossy 3D Blue-Gold Moon) -->
+                <Button Grid.Column="12" Style="{StaticResource IdmToolbarBtnStyle}" Click="ToggleTheme_Click">
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <Canvas Width="32" Height="32" Margin="0,0,0,1">
+                            <Path Data="M16,4 A12,12 0 1,0 28,17 A9.5,9.5 0 1,1 16,4 Z"
+                                  Fill="{StaticResource GlossBlue3D}" Stroke="#144A8E" StrokeThickness="1.1"/>
+                            <Ellipse Canvas.Left="19" Canvas.Top="6" Width="4" Height="4" Fill="{StaticResource GlossGold3D}"/>
+                        </Canvas>
+                        <TextBlock Text="{DynamicResource Loc_Tb_Theme}" FontSize="11" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- 11. EN / VI (Glossy 3D Globe Earth) -->
+                <Button Grid.Column="13" Style="{StaticResource IdmToolbarBtnStyle}" Click="ToggleLanguage_Click">
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <Canvas Width="32" Height="32" Margin="0,0,0,1">
+                            <Ellipse Canvas.Left="3" Canvas.Top="3" Width="26" Height="26"
+                                     Fill="{StaticResource GlossBlue3D}" Stroke="#144A8E" StrokeThickness="1.1"/>
+                            <Path Data="M9,8 C13,6 16,10 14,14 C11,15 8,12 9,8 Z M18,11 C23,10 26,15 23,20 C19,21 17,16 18,11 Z"
+                                  Fill="#4ADE80" Opacity="0.88"/>
+                            <Path Data="M4,16 H28 M16,3 C20,8 20,24 16,29 M16,3 C12,8 12,24 16,29"
+                                  Stroke="#D8EEFF" StrokeThickness="0.9" Opacity="0.85"/>
+                            <Path Data="M6,11 A11,7 0 0,1 26,11 A11,4 0 0,1 6,11 Z" Fill="{StaticResource GlassSheen}"/>
+                        </Canvas>
+                        <TextBlock Text="{DynamicResource Loc_Tb_Lang}" FontSize="11" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Non-intrusive Update Notification Banner -->
+        <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Visibility="Collapsed"
+                Background="{DynamicResource RowSelectedBrush}"
+                BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0,0,0,1"
+                Padding="12,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="UpdateBannerText" Grid.Column="0" VerticalAlignment="Center"
+                           FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                           TextTrimming="CharacterEllipsis"/>
+                <Button Grid.Column="1" Content="{DynamicResource Loc_Upd_BannerViewBtn}"
+                        Height="26" Padding="10,0" Margin="10,0,6,0"
+                        Style="{StaticResource PrimaryButtonStyle}" Click="OpenPendingUpdate_Click"/>
+                <Button Grid.Column="2" Content="✕" Width="26" Height="26" Padding="0"
+                        Click="DismissUpdateBanner_Click" ToolTip="{DynamicResource Loc_Upd_BtnClose}"/>
+            </Grid>
+        </Border>
+
+        <!-- Bottom Status Bar -->
+        <StatusBar DockPanel.Dock="Bottom">
+            <StatusBarItem>
+                <TextBlock x:Name="StatusTotalText" Foreground="{DynamicResource TextMutedBrush}"/>
+            </StatusBarItem>
+            <Separator/>
+            <StatusBarItem>
+                <TextBlock x:Name="StatusActiveText" Foreground="{DynamicResource TextMutedBrush}"/>
+            </StatusBarItem>
+            <Separator/>
+            <StatusBarItem>
+                <TextBlock x:Name="StatusSpeedText" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold"/>
+            </StatusBarItem>
+            <StatusBarItem x:Name="StatusPowerItem" Visibility="Collapsed">
+                <TextBlock x:Name="StatusPowerText" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" Margin="6,0,0,0"/>
+            </StatusBarItem>
+        </StatusBar>
+
+        <!-- Split Pane: Classic Shaded-Folder Category Tree + Windows ListView DataGrid -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="SidebarCol" Width="195" MinWidth="145" MaxWidth="360"/>
+                <ColumnDefinition Width="4"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <TreeView x:Name="CategoryTree" Grid.Column="0" BorderThickness="0,0,1,0"
+                      Padding="2,4"
+                      SelectedItemChanged="CategoryTree_SelectedItemChanged">
+                <TreeViewItem x:Name="TreeAll" Tag="All" IsSelected="True">
+                    <TreeViewItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Canvas Width="16" Height="16" Margin="0,0,6,0">
+                                <Path Data="M1,4 L6,4 L8,6 L15,6 L15,14 L1,14 Z" Fill="{StaticResource FolderGoldGrad}" Stroke="#A6740A" StrokeThickness="0.8"/>
+                                <Path Data="M11,8 V13 M9,11 L11,13.5 L13,11" Stroke="#0E8C2C" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Canvas>
+                            <TextBlock x:Name="TreeAllText"/>
+                        </StackPanel>
+                    </TreeViewItem.Header>
+                    <TreeViewItem Tag="Cat:Compressed">
+                        <TreeViewItem.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{x:Static helpers:CategoryIconHelper.CompressedImage}" Width="16" Height="16" Margin="0,0,6,0"/>
+                                <TextBlock x:Name="TreeCompressedText"/>
+                            </StackPanel>
+                        </TreeViewItem.Header>
+                    </TreeViewItem>
+                    <TreeViewItem Tag="Cat:Documents">
+                        <TreeViewItem.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{x:Static helpers:CategoryIconHelper.DocumentsImage}" Width="16" Height="16" Margin="0,0,6,0"/>
+                                <TextBlock x:Name="TreeDocumentsText"/>
+                            </StackPanel>
+                        </TreeViewItem.Header>
+                    </TreeViewItem>
+                    <TreeViewItem Tag="Cat:Music">
+                        <TreeViewItem.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{x:Static helpers:CategoryIconHelper.MusicImage}" Width="16" Height="16" Margin="0,0,6,0"/>
+                                <TextBlock x:Name="TreeMusicText"/>
+                            </StackPanel>
+                        </TreeViewItem.Header>
+                    </TreeViewItem>
+                    <TreeViewItem Tag="Cat:Programs">
+                        <TreeViewItem.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{x:Static helpers:CategoryIconHelper.ProgramsImage}" Width="16" Height="16" Margin="0,0,6,0"/>
+                                <TextBlock x:Name="TreeProgramsText"/>
+                            </StackPanel>
+                        </TreeViewItem.Header>
+                    </TreeViewItem>
+                    <TreeViewItem Tag="Cat:Video">
+                        <TreeViewItem.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <Image Source="{x:Static helpers:CategoryIconHelper.VideoImage}" Width="16" Height="16" Margin="0,0,6,0"/>
+                                <TextBlock x:Name="TreeVideoText"/>
+                            </StackPanel>
+                        </TreeViewItem.Header>
+                    </TreeViewItem>
+                </TreeViewItem>
+
+                <TreeViewItem Tag="Unfinished">
+                    <TreeViewItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Canvas Width="16" Height="16" Margin="0,0,6,0">
+                                <Path Data="M1,4 L6,4 L8,6 L15,6 L15,14 L1,14 Z" Fill="{StaticResource FolderGoldGrad}" Stroke="#A6740A" StrokeThickness="0.8"/>
+                                <Ellipse Canvas.Left="8.5" Canvas.Top="8.5" Width="6.5" Height="6.5" Fill="#F59E0B" Stroke="#92400E" StrokeThickness="0.7"/>
+                            </Canvas>
+                            <TextBlock x:Name="TreeUnfinishedText"/>
+                        </StackPanel>
+                    </TreeViewItem.Header>
+                </TreeViewItem>
+
+                <TreeViewItem Tag="Finished">
+                    <TreeViewItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Canvas Width="16" Height="16" Margin="0,0,6,0">
+                                <Path Data="M1,4 L6,4 L8,6 L15,6 L15,14 L1,14 Z" Fill="{StaticResource FolderGoldGrad}" Stroke="#A6740A" StrokeThickness="0.8"/>
+                                <Path Data="M7,10.5 L9.5,13 L14.5,8" Stroke="#0E8C2C" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Canvas>
+                            <TextBlock x:Name="TreeFinishedText"/>
+                        </StackPanel>
+                    </TreeViewItem.Header>
+                </TreeViewItem>
+
+                <TreeViewItem x:Name="TreeQueuesNode" Tag="All">
+                    <TreeViewItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Canvas Width="16" Height="16" Margin="0,0,6,0">
+                                <Path Data="M1,4 L6,4 L8,6 L15,6 L15,14 L1,14 Z" Fill="#CBD5E1" Stroke="#475569" StrokeThickness="0.8"/>
+                                <Ellipse Canvas.Left="7.5" Canvas.Top="7.5" Width="7.5" Height="7.5" Fill="#FFFFFF" Stroke="#2563EB" StrokeThickness="0.9"/>
+                                <Path Data="M11.2,9 V11.4 L12.8,12.4" Stroke="#2563EB" StrokeThickness="1.1"/>
+                            </Canvas>
+                            <TextBlock x:Name="TreeQueuesText"/>
+                        </StackPanel>
+                    </TreeViewItem.Header>
+                </TreeViewItem>
+            </TreeView>
+
+            <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch"
+                          Background="{DynamicResource WindowBgBrush}"/>
+
+            <!-- Classic Windows ListView-Style IDM DataGrid -->
+            <DataGrid x:Name="DownloadsGrid" Grid.Column="2" AutoGenerateColumns="False" IsReadOnly="True"
+                      SelectionMode="Extended" HeadersVisibility="Column"
+                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                      PreviewKeyDown="DownloadsGrid_PreviewKeyDown"
+                      MouseDoubleClick="DownloadsGrid_MouseDoubleClick">
+                <DataGrid.ContextMenu>
+                    <ContextMenu Opened="DownloadsContextMenu_Opened">
+                        <MenuItem Header="{DynamicResource Loc_Ctx_Open}" Click="ContextOpen_Click"/>
+                        <MenuItem Header="{DynamicResource Loc_Ctx_OpenFolder}" Click="ContextOpenFolder_Click"/>
+                        <MenuItem Header="{DynamicResource Loc_Ctx_ShowProgress}" Click="ContextShowProgress_Click"/>
+                        <Separator/>
+                        <MenuItem Header="{DynamicResource Loc_Menu_Resume}" Click="ResumeSelected_Click"/>
+                        <MenuItem Header="{DynamicResource Loc_Menu_Stop}" Click="StopSelected_Click"/>
+                        <MenuItem x:Name="CtxMoveToQueueMenu" Header="{DynamicResource Loc_Ctx_MoveToQueue}"/>
+                        <Separator/>
+                        <MenuItem Header="{DynamicResource Loc_Ctx_CopyUrl}" Click="ContextCopyUrl_Click"/>
+                        <MenuItem Header="{DynamicResource Loc_Ctx_Remove}" Click="DeleteSelected_Click"/>
+                        <MenuItem Header="{DynamicResource Loc_Ctx_DeleteDisk}" Click="DeleteWithFile_Click"/>
+                    </ContextMenu>
+                </DataGrid.ContextMenu>
+
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Width="2.5*" MinWidth="150">
+                        <DataGridTemplateColumn.Header>
+                            <TextBlock Text="{DynamicResource Loc_Col_FileName}"/>
+                        </DataGridTemplateColumn.Header>
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Grid VerticalAlignment="Center" Margin="2,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Image Grid.Column="0" Source="{Binding Category, Converter={StaticResource CatImageConverter}}"
+                                           Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FileName}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn Binding="{Binding ShortQueueText}" Width="28" MinWidth="26">
+                        <DataGridTextColumn.Header>
+                            <TextBlock Text="{DynamicResource Loc_Col_Q}"/>
+                        </DataGridTextColumn.Header>
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Center"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Binding="{Binding SizeText}" Width="78" MinWidth="68">
+                        <DataGridTextColumn.Header>
+                            <TextBlock Text="{DynamicResource Loc_Col_Size}"/>
+                        </DataGridTextColumn.Header>
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Right"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Margin" Value="4,0,6,0"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTemplateColumn Width="136" MinWidth="112">
+                        <DataGridTemplateColumn.Header>
+                            <TextBlock Text="{DynamicResource Loc_Col_Status}"/>
+                        </DataGridTemplateColumn.Header>
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Grid VerticalAlignment="Center" Margin="2,1">
+                                    <controls:IdmProgressBar Height="15"
+                                                             Visibility="{Binding ProgressBarVisibility}"
+                                                             Value="{Binding ProgressPercent, Mode=OneWay}"
+                                                             Text="{Binding StatusText, Mode=OneWay}"
+                                                             IsActive="{Binding IsActiveDownloading, Mode=OneWay}"
+                                                             IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}"
+                                                             IsPaused="{Binding IsPaused, Mode=OneWay}"
+                                                             IsError="{Binding IsError, Mode=OneWay}"
+                                                             TrackBrush="{DynamicResource ChunkTrackBrush}"
+                                                             BorderBrush="{DynamicResource BorderBrushMain}"
+                                                             TextBrush="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="{Binding StatusText}" Visibility="{Binding StatusPlainVisibility}"
+                                               VerticalAlignment="Center" Margin="4,0" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn Binding="{Binding TimeLeftText}" Width="74" MinWidth="62">
+                        <DataGridTextColumn.Header>
+                            <TextBlock Text="{DynamicResource Loc_Col_TimeLeft}"/>
+                        </DataGridTextColumn.Header>
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Margin" Value="6,0,6,0"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Binding="{Binding TransferRateText}" Width="96" MinWidth="82">
+                        <DataGridTextColumn.Header>
+                            <TextBlock Text="{DynamicResource Loc_Col_Rate}"/>
+                        </DataGridTextColumn.Header>
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Margin" Value="6,0,6,0"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Binding="{Binding LastTryText}" Width="114" MinWidth="98">
+                        <DataGridTextColumn.Header>
+                            <TextBlock Text="{DynamicResource Loc_Col_LastTry}"/>
+                        </DataGridTextColumn.Header>
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Margin" Value="6,0,6,0"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Binding="{Binding Description}" Width="1.4*" MinWidth="80">
+                        <DataGridTextColumn.Header>
+                            <TextBlock Text="{DynamicResource Loc_Col_Description}"/>
+                        </DataGridTextColumn.Header>
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Margin" Value="6,0,6,0"/>
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </DockPanel>
+</Window>

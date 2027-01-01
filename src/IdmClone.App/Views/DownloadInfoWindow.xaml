@@ -1,0 +1,114 @@
+<Window x:Class="IdmClone.App.Views.DownloadInfoWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource Loc_Info_Title}"
+        Width="560" MinWidth="500"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanResizeWithGrip"
+        Background="{DynamicResource WindowBgBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="128"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Form Fields -->
+            <Grid Grid.Column="0" Margin="0,0,12,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="86"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Loc_Info_Url}" VerticalAlignment="Center" Margin="0,3"/>
+                <TextBox x:Name="UrlBox" Grid.Row="0" Grid.Column="1" Height="23" IsReadOnly="True"
+                         Background="{DynamicResource SurfaceAltBrush}" Margin="0,3"/>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Loc_Info_Category}" VerticalAlignment="Center" Margin="0,3"/>
+                <ComboBox x:Name="CategoryCombo" Grid.Row="1" Grid.Column="1" Height="23" Margin="0,3"
+                          SelectionChanged="CategoryCombo_SelectionChanged"/>
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource Loc_Info_SaveAs}" VerticalAlignment="Center" Margin="0,3"/>
+                <Grid Grid.Row="2" Grid.Column="1" Margin="0,3">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="SaveAsBox" Grid.Column="0" Height="23"/>
+                    <Button Grid.Column="1" Content="..." MinWidth="32" Height="23" Margin="4,0,0,0"
+                            Click="BrowseButton_Click" ToolTip="{DynamicResource Loc_Btn_Browse}"/>
+                </Grid>
+
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource Loc_Info_Description}" VerticalAlignment="Center" Margin="0,3"/>
+                <TextBox x:Name="DescriptionBox" Grid.Row="3" Grid.Column="1" Height="23" Margin="0,3"/>
+
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="{DynamicResource Loc_Info_Queue}" VerticalAlignment="Center" Margin="0,3"/>
+                <ComboBox x:Name="QueueCombo" Grid.Row="4" Grid.Column="1" Height="23" Margin="0,3"/>
+
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="{DynamicResource Loc_Info_Connections}" VerticalAlignment="Center" Margin="0,3"/>
+                <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                    <ComboBox x:Name="ConnectionsCombo" Width="70" Height="23"/>
+                    <TextBlock x:Name="MediaTypeBadge" Margin="10,0,0,0" VerticalAlignment="Center"
+                               Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" FontSize="11.5"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Right Classic Unboxed IDM File-Type Preview + Size Column -->
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="4,0">
+                <Image x:Name="LargeCategoryIcon" Width="48" Height="48" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                <TextBlock x:Name="SizeLabel" Text="{DynamicResource Loc_Info_SizeProbing}" FontSize="12"
+                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                <TextBlock x:Name="ResumeLabel" Text="{DynamicResource Loc_Info_ResumeChecking}"
+                           Foreground="{DynamicResource TextMutedBrush}" FontSize="11"
+                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,3,0,0"/>
+            </StackPanel>
+        </Grid>
+
+        <TextBlock x:Name="ProbeNoteText" Grid.Row="1" Foreground="{DynamicResource TextMutedBrush}"
+                   TextWrapping="Wrap" Margin="0,6,0,0"/>
+
+        <Separator Grid.Row="2" Margin="0,8,0,8" Background="{DynamicResource BorderBrushMain}"/>
+
+        <!-- Iconic Native IDM Bottom Action Buttons -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="DownloadLaterBtn" MinWidth="112" Height="25" Margin="0,0,6,0" Click="DownloadLaterBtn_Click">
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="M8,1 A7,7 0 1,0 8,15 A7,7 0 1,0 8,1 M8,4 V8 L11,10" Stroke="#2563EB" StrokeThickness="1.5" Width="13" Height="13" Stretch="Uniform" Margin="0,0,5,0"/>
+                    <TextBlock Text="{DynamicResource Loc_Info_Later}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+
+            <Button x:Name="StartDownloadBtn" MinWidth="122" Height="25" Margin="0,0,6,0" IsDefault="True"
+                    Click="StartDownloadBtn_Click" Style="{StaticResource PrimaryButtonStyle}">
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="M3,2 L13,8 L3,14 Z" Fill="#06B025" Width="11" Height="11" Stretch="Uniform" Margin="0,0,5,0"/>
+                    <TextBlock Text="{DynamicResource Loc_Info_Start}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+
+            <Button MinWidth="82" Height="25" IsCancel="True">
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="M3,3 L11,11 M11,3 L3,11" Stroke="#DC2626" StrokeThickness="1.8" Width="11" Height="11" Stretch="Uniform" Margin="0,0,5,0"/>
+                    <TextBlock Text="{DynamicResource Loc_Btn_Cancel}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Grid>
+</Window>

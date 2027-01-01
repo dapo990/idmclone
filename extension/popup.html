@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>IDM Clone</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="header">
+    <div class="title">IDM Clone</div>
+    <span id="statusBadge" class="badge offline">Checking...</span>
+  </div>
+
+  <div class="section">
+    <label class="toggle-row">
+      <input type="checkbox" id="enabledToggle" />
+      <span>Intercept browser downloads automatically</span>
+    </label>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Detected Video / Audio on Current Tab</div>
+    <div id="mediaList" class="media-list">
+      <div class="empty">No media detected on this tab yet.</div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

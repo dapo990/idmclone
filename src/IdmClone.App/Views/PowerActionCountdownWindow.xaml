@@ -1,0 +1,54 @@
+<Window x:Class="IdmClone.App.Views.PowerActionCountdownWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:IdmClone.App.Controls"
+        Title="{DynamicResource Loc_Power_Title}"
+        Width="430" SizeToContent="Height"
+        ResizeMode="NoResize"
+        Topmost="True"
+        ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBgBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="46"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0" Width="36" Height="36" VerticalAlignment="Top" HorizontalAlignment="Left">
+                <Ellipse Fill="#FEF3C7" Stroke="#D97706" StrokeThickness="1.2"/>
+                <Path Data="M18,7 V17 M11.5,11.5 A9.5,9.5 0 1,0 24.5,11.5"
+                      Stroke="#B45309" StrokeThickness="2.2"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Grid>
+
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock x:Name="CountdownMessageText" TextWrapping="Wrap" FontSize="12.5"
+                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+            </StackPanel>
+        </Grid>
+
+        <controls:IdmProgressBar x:Name="CountdownProgressBar" Grid.Row="1" Height="18" Margin="0,0,0,12"
+                                 Value="100"
+                                 IsActive="True"
+                                 TrackBrush="{DynamicResource ChunkTrackBrush}"
+                                 BorderBrush="{DynamicResource BorderBrushMain}"
+                                 TextBrush="{DynamicResource TextPrimaryBrush}"/>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="ExecuteNowBtn" Content="{DynamicResource Loc_Power_ExecNow}"
+                    MinWidth="112" Height="26" Margin="0,0,8,0" Click="ExecuteNowBtn_Click"/>
+            <Button x:Name="CancelBtn" Content="{DynamicResource Loc_Btn_Cancel}"
+                    MinWidth="90" Height="26" IsDefault="True" IsCancel="True"
+                    Style="{StaticResource PrimaryButtonStyle}" Click="CancelBtn_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

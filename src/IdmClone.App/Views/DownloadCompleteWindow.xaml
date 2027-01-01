@@ -1,0 +1,49 @@
+<Window x:Class="IdmClone.App.Views.DownloadCompleteWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource Loc_Done_Title}"
+        Width="480" MinWidth="430"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanResizeWithGrip"
+        Background="{DynamicResource WindowBgBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="52"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0" Width="44" Height="44" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,2,0,0">
+                <Image x:Name="FileTypeIcon" Width="38" Height="38" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                <Ellipse Width="16" Height="16" Fill="{DynamicResource IdmGreenBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                <Path Data="M31,35 L34.5,38.5 L40.5,31.5" Stroke="#FFFFFF" StrokeThickness="2"/>
+            </Grid>
+
+            <StackPanel Grid.Column="1">
+                <TextBlock Text="{DynamicResource Loc_Done_Banner}" FontSize="13" FontWeight="SemiBold"
+                           Foreground="{DynamicResource ChunkCompleteBrush}" Margin="0,0,0,5"/>
+                <TextBlock x:Name="FileNameText" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,0,4"/>
+                <TextBox x:Name="SavedToBox" IsReadOnly="True" Height="23" Background="{DynamicResource SurfaceAltBrush}" Margin="0,0,0,4"/>
+                <TextBlock x:Name="SizeText" Foreground="{DynamicResource TextMutedBrush}" FontSize="12"/>
+            </StackPanel>
+        </Grid>
+
+        <Separator Grid.Row="1" Margin="0,4,0,8" Background="{DynamicResource BorderBrushMain}"/>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="{DynamicResource Loc_Done_Open}" MinWidth="85" Height="25" Margin="0,0,6,0"
+                    Click="OpenBtn_Click" Style="{StaticResource PrimaryButtonStyle}"/>
+            <Button Content="{DynamicResource Loc_Done_OpenFolder}" MinWidth="105" Height="25" Margin="0,0,6,0"
+                    Click="OpenFolderBtn_Click"/>
+            <Button Content="{DynamicResource Loc_Btn_Close}" MinWidth="80" Height="25" IsDefault="True" IsCancel="True"/>
+        </StackPanel>
+    </Grid>
+</Window>
