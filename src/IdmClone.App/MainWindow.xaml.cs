@@ -362,7 +362,7 @@ public partial class MainWindow : Window
         }
 
         string statusPart = item.TotalBytes is > 0
-            ? $"{item.ProgressPercent:F1}%"
+            ? $"{FormatHelper.DisplayProgressPercent(item, 99.9):F1}%"
             : FormatHelper.FormatStatus(item);
         string speed = item.Status == DownloadStatus.Downloading
             ? FormatHelper.FormatSpeed(item.CurrentSpeedBytesPerSec)

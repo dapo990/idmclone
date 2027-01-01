@@ -653,36 +653,52 @@ public sealed class MultiSegmentDownloader
         string tempMergedPath = uniqueTarget + ".idm_merging";
         var copyBuffer = new byte[131_072];
 
-        await using (var destStream = new FileStream(tempMergedPath, FileMode.Create, FileAccess.Write, FileShare.None, copyBuffer.Length, FileOptions.Asynchronous))
+        try
         {
-            foreach (var seg in ordered)
+            await using (var destStream = new FileStream(tempMergedPath, FileMode.Create, FileAccess.Write, FileShare.None, copyBuffer.Length, FileOptions.Asynchronous))
             {
-                ct.ThrowIfCancellationRequested();
-                await using var srcStream = new FileStream(seg.TempFilePath, FileMode.Open, FileAccess.Read, FileShare.Read, copyBuffer.Length, FileOptions.Asynchronous);
-
-                long remainingToCopy = seg.EndByte >= seg.StartByte ? seg.TotalBytes : srcStream.Length;
-                while (remainingToCopy > 0)
+                foreach (var seg in ordered)
                 {
-                    int toRead = (int)Math.Min(copyBuffer.Length, remainingToCopy);
-                    int read = await srcStream.ReadAsync(copyBuffer.AsMemory(0, toRead), ct).ConfigureAwait(false);
-                    if (read == 0)
-                        break;
+                    ct.ThrowIfCancellationRequested();
+                    await using var srcStream = new FileStream(seg.TempFilePath, FileMode.Open, FileAccess.Read, FileShare.Read, copyBuffer.Length, FileOptions.Asynchronous);
 
-                    await destStream.WriteAsync(copyBuffer.AsMemory(0, read), ct).ConfigureAwait(false);
-                    remainingToCopy -= read;
+                    long remainingToCopy = seg.EndByte >= seg.StartByte ? seg.TotalBytes : srcStream.Length;
+                    while (remainingToCopy > 0)
+                    {
+                        int toRead = (int)Math.Min(copyBuffer.Length, remainingToCopy);
+                        int read = await srcStream.ReadAsync(copyBuffer.AsMemory(0, toRead), ct).ConfigureAwait(false);
+                        if (read == 0)
+                            break;
+
+                        await destStream.WriteAsync(copyBuffer.AsMemory(0, read), ct).ConfigureAwait(false);
+                        remainingToCopy -= read;
+                    }
                 }
+
+                await destStream.FlushAsync(ct).ConfigureAwait(false);
             }
 
-            await destStream.FlushAsync(ct).ConfigureAwait(false);
-        }
+            if (File.Exists(uniqueTarget))
+            {
+                uniqueTarget = EnsureUniqueFilePath(uniqueTarget);
+                item.FileName = Path.GetFileName(uniqueTarget);
+            }
 
-        if (File.Exists(uniqueTarget))
+            File.Move(tempMergedPath, uniqueTarget);
+        }
+        catch
         {
-            uniqueTarget = EnsureUniqueFilePath(uniqueTarget);
-            item.FileName = Path.GetFileName(uniqueTarget);
+            try
+            {
+                if (File.Exists(tempMergedPath))
+                    File.Delete(tempMergedPath);
+            }
+            catch
+            {
+                // Best-effort cleanup of incomplete merge file
+            }
+            throw;
         }
-
-        File.Move(tempMergedPath, uniqueTarget);
 
         var finalLen = new FileInfo(uniqueTarget).Length;
         item.TotalBytes ??= finalLen;

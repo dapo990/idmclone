@@ -290,7 +290,7 @@ public partial class DownloadProgressWindow : Window
         bool isError = item.Status == DownloadStatus.Error;
         bool isActive = isDownloading || isConnecting || isMerging;
 
-        string pct = item.TotalBytes is > 0 ? $"{item.ProgressPercent:F1}% " : string.Empty;
+        string pct = item.TotalBytes is > 0 ? $"{FormatHelper.DisplayProgressPercent(item, 99.9):F1}% " : string.Empty;
         Title = $"{pct}{item.FileName}";
         UrlText.Text = item.Url;
         StatusText.Text = isDownloading
@@ -298,7 +298,7 @@ public partial class DownloadProgressWindow : Window
             : FormatHelper.FormatStatus(item);
         FileSizeText.Text = FormatHelper.FormatBytes(item.TotalBytes);
         DownloadedText.Text = item.TotalBytes is > 0
-            ? $"{FormatHelper.FormatBytes(item.DownloadedBytes)} ({item.ProgressPercent:F2} %)"
+            ? $"{FormatHelper.FormatBytes(item.DownloadedBytes)} ({FormatHelper.DisplayProgressPercent(item, 99.99):F2} %)"
             : FormatHelper.FormatBytes(item.DownloadedBytes);
 
         OverallProgressBar.Value = item.Status == DownloadStatus.Completed ? 100 : item.ProgressPercent;

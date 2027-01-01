@@ -1,7 +1,7 @@
 # IDM Clone — Change Notes & Quick-Resume Snapshot
 
 ## Quick-Resume Snapshot
-- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.10** Complete & Live-Verified (`dist/`, 59/59 tests, Fixed stalled tail-end segment hang at ~100% with per-read stall timeout, fresh-socket retries, `SocketsHttpHandler`, unified `item.Segments` lock, and 128 KB dynamic tail splitting). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, và **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` mỗi khi có thay đổi code**.)*
+- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.11** Complete & Live-Verified (`dist/`, 62/62 tests, Hardened HLS muxing/retry, fixed `CancellationTokenSource` leak in `DownloadManager`, cleaned up orphan `.idm_merging` files on merge failure, prevented misleading `100.0%` display before final bytes finish, and added 0-byte / chunked / 16-connection stress tests). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` + tự động commit/push Git & GitHub Release mỗi khi có thay đổi code**.)*
 - **Git Branch / Context**: Initial `master`/`main` repository in `d:\IDM clone`.
 - **Toolchain Note**:
   - **C# (.NET 8 — Active)**: `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe` (8.0.428). Persistence at `%LOCALAPPDATA%\IdmClone\idmclone.db`.
@@ -26,6 +26,14 @@
 ---
 
 ## Chronological Change Log
+
+### 2027-01-01 — C# Edition V2.0.11 (Download Stress Audit, Minor Bug Fixes & Optimizations)
+- **Files Touched**:
+  - `src/IdmClone.Core/Engine/HlsDownloader.cs` — Fixed potential FFmpeg stdout/stderr pipe deadlock during muxing by draining both streams concurrently with `WaitForExitAsync`; locked `item.Segments` during initialization; added per-segment 15s read stall timeout and 3 automatic retries with backoff.
+  - `src/IdmClone.Core/Engine/MultiSegmentDownloader.cs` — Added `try/catch` cleanup in `MergeSegmentsAsync` to remove orphan `*.idm_merging` temp files if merge is cancelled or fails.
+  - `src/IdmClone.Core/Manager/DownloadManager.cs` — Fixed `CancellationTokenSource` leak by disposing `cts` in `finally` after removing active runs, with `ObjectDisposedException` guards on cancel paths.
+  - `src/IdmClone.App/Helpers/FormatHelper.cs`, `DownloadProgressWindow.xaml.cs`, `MainWindow.xaml.cs` — Added `DisplayProgressPercent` capping incomplete downloads at `99.9%` / `99.99%` so UI never prematurely shows `100.0%` while bytes remain.
+  - `tests/IdmClone.Core.Tests/TestHttpServer.cs`, `CoreIntegrationTests.cs` — Added 0-byte file, unknown `Content-Length` (chunked), and 16-connection 8 MB stress tests (62/62 tests pass).
 
 ### 2027-01-01 — C# Edition V2.0.10 (Fix Stalled Segment Hang at ~100% / "Receiving Data")
 - **Root Cause**: `HttpClient.Timeout` only applies until response headers arrive when using `HttpCompletionOption.ResponseHeadersRead`; `netStream.ReadAsync(...)` had no read timeout, so a stalled/half-open TCP stream near the end of a file stayed stuck forever in `SegmentStatus.Receiving` until manually paused and resumed.

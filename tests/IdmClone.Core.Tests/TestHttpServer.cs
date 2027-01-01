@@ -16,6 +16,7 @@ internal sealed class TestHttpServer : IDisposable
     public string ExpectedSha256 { get; }
 
     public bool SupportRanges { get; set; } = true;
+    public bool OmitContentLength { get; set; }
     public int DelayFirstRangeChunkMs { get; set; }
     public int PerChunkDelayMs { get; set; }
     public bool StallLastRangeNearEndOnce { get; set; }
@@ -78,7 +79,10 @@ internal sealed class TestHttpServer : IDisposable
             if (string.Equals(req.HttpMethod, "HEAD", StringComparison.OrdinalIgnoreCase))
             {
                 resp.StatusCode = 200;
-                resp.ContentLength64 = Payload.Length;
+                if (!OmitContentLength)
+                    resp.ContentLength64 = Payload.Length;
+                else
+                    resp.SendChunked = true;
                 resp.Close();
                 return;
             }
@@ -125,7 +129,10 @@ internal sealed class TestHttpServer : IDisposable
             }
 
             resp.StatusCode = 200;
-            resp.ContentLength64 = Payload.Length;
+            if (!OmitContentLength)
+                resp.ContentLength64 = Payload.Length;
+            else
+                resp.SendChunked = true;
             await WriteChunkedAsync(resp.OutputStream, 0, Payload.Length, PerChunkDelayMs).ConfigureAwait(false);
             resp.Close();
         }

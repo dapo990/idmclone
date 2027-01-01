@@ -239,6 +239,7 @@ public sealed class DownloadManager : IDisposable
             finally
             {
                 _activeRuns.TryRemove(id, out _);
+                try { cts.Dispose(); } catch { }
                 _repository.UpsertDownload(item);
                 DownloadUpdated?.Invoke(item);
 
@@ -276,7 +277,7 @@ public sealed class DownloadManager : IDisposable
     {
         if (_activeRuns.TryGetValue(id, out var run))
         {
-            run.Cts.Cancel();
+            try { run.Cts.Cancel(); } catch (ObjectDisposedException) { }
             try
             {
                 await run.Task.ConfigureAwait(false);
@@ -300,7 +301,7 @@ public sealed class DownloadManager : IDisposable
         var runs = _activeRuns.Values.ToList();
         foreach (var run in runs)
         {
-            run.Cts.Cancel();
+            try { run.Cts.Cancel(); } catch (ObjectDisposedException) { }
         }
         foreach (var run in runs)
         {
@@ -557,7 +558,9 @@ public sealed class DownloadManager : IDisposable
             .ToList();
 
         foreach (var run in matchingRuns)
-            run.Cts.Cancel();
+        {
+            try { run.Cts.Cancel(); } catch (ObjectDisposedException) { }
+        }
         foreach (var run in matchingRuns)
         {
             try { await run.Task.ConfigureAwait(false); } catch { }

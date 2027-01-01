@@ -559,4 +559,90 @@ public sealed class CoreIntegrationTests : IDisposable
         Assert.Equal(DownloadStatus.Completed, item.Status);
         Assert.Equal(server.ExpectedSha256, ComputeFileSha256(item.FullPath));
     }
+
+    [Fact]
+    public async Task ZeroByteFile_CompletesCleanly()
+    {
+        using var server = new TestHttpServer(0);
+        var saveDir = Path.Combine(_workDir, "dl_zero");
+        var tempDir = Path.Combine(_workDir, "tmp_zero");
+
+        var item = new DownloadItem
+        {
+            Url = $"{server.BaseUrl}/empty.bin",
+            FinalUrl = $"{server.BaseUrl}/empty.bin",
+            FileName = "empty.bin",
+            SaveDirectory = saveDir,
+            TotalBytes = 0,
+            SupportsRange = false,
+            MaxConnections = 4
+        };
+
+        var downloader = new MultiSegmentDownloader(tempRootDirectory: tempDir);
+        await downloader.DownloadAsync(item, null, null, null, CancellationToken.None)
+            .WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(DownloadStatus.Completed, item.Status);
+        Assert.True(File.Exists(item.FullPath));
+        Assert.Equal(0, new FileInfo(item.FullPath).Length);
+    }
+
+    [Fact]
+    public async Task UnknownContentLength_DownloadsAndMatchesSha256()
+    {
+        using var server = new TestHttpServer(512 * 1024)
+        {
+            SupportRanges = false,
+            OmitContentLength = true
+        };
+        var saveDir = Path.Combine(_workDir, "dl_chunked");
+        var tempDir = Path.Combine(_workDir, "tmp_chunked");
+
+        var item = new DownloadItem
+        {
+            Url = $"{server.BaseUrl}/stream.bin",
+            FinalUrl = $"{server.BaseUrl}/stream.bin",
+            FileName = "stream.bin",
+            SaveDirectory = saveDir,
+            TotalBytes = null,
+            SupportsRange = false,
+            MaxConnections = 8
+        };
+
+        var downloader = new MultiSegmentDownloader(tempRootDirectory: tempDir);
+        await downloader.DownloadAsync(item, null, null, null, CancellationToken.None)
+            .WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(DownloadStatus.Completed, item.Status);
+        Assert.Equal(server.Payload.Length, item.TotalBytes);
+        Assert.Equal(server.ExpectedSha256, ComputeFileSha256(item.FullPath));
+    }
+
+    [Fact]
+    public async Task MultiSegmentDownload_16Connections_8MB_MatchesSha256()
+    {
+        using var server = new TestHttpServer(8 * 1024 * 1024);
+        var saveDir = Path.Combine(_workDir, "dl_16conn");
+        var tempDir = Path.Combine(_workDir, "tmp_16conn");
+
+        var item = new DownloadItem
+        {
+            Url = $"{server.BaseUrl}/big16.bin",
+            FinalUrl = $"{server.BaseUrl}/big16.bin",
+            FileName = "big16.bin",
+            SaveDirectory = saveDir,
+            TotalBytes = server.Payload.Length,
+            SupportsRange = true,
+            MaxConnections = 16
+        };
+
+        var downloader = new MultiSegmentDownloader(tempRootDirectory: tempDir);
+        await downloader.DownloadAsync(item, null, null, null, CancellationToken.None)
+            .WaitAsync(TimeSpan.FromSeconds(15));
+
+        Assert.Equal(DownloadStatus.Completed, item.Status);
+        Assert.True(item.Segments.Count >= 16);
+        Assert.All(item.Segments, s => Assert.Equal(SegmentStatus.Completed, s.Status));
+        Assert.Equal(server.ExpectedSha256, ComputeFileSha256(item.FullPath));
+    }
 }

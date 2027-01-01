@@ -53,6 +53,18 @@ public static class FormatHelper
         return $"{ts.Seconds} sec";
     }
 
+    public static double DisplayProgressPercent(DownloadItem item, double maxIncomplete = 99.9)
+    {
+        if (item.Status == DownloadStatus.Completed)
+            return 100.0;
+        if (item.TotalBytes is not > 0)
+            return 0.0;
+        double pct = item.ProgressPercent;
+        if (item.DownloadedBytes < item.TotalBytes.Value && pct > maxIncomplete)
+            return maxIncomplete;
+        return pct;
+    }
+
     public static string FormatStatus(DownloadItem item)
     {
         return item.Status switch
@@ -60,10 +72,10 @@ public static class FormatHelper
             DownloadStatus.Queued => LocalizationManager.Get("Loc_St_Queued", "Queued"),
             DownloadStatus.Connecting => LocalizationManager.Get("Loc_St_Connecting", "Connecting..."),
             DownloadStatus.Downloading => item.TotalBytes is > 0
-                ? $"{item.ProgressPercent:F1}%"
+                ? $"{DisplayProgressPercent(item, 99.9):F1}%"
                 : LocalizationManager.Format("Loc_St_Receiving", FormatBytes(item.DownloadedBytes)),
             DownloadStatus.Paused => item.TotalBytes is > 0
-                ? LocalizationManager.Format("Loc_St_Paused", $"{item.ProgressPercent:F1}%")
+                ? LocalizationManager.Format("Loc_St_Paused", $"{DisplayProgressPercent(item, 99.9):F1}%")
                 : LocalizationManager.Format("Loc_St_Paused", FormatBytes(item.DownloadedBytes)),
             DownloadStatus.Merging => LocalizationManager.Get("Loc_St_Merging", "Merging segments..."),
             DownloadStatus.Completed => LocalizationManager.Get("Loc_St_Complete", "Complete"),

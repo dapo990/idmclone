@@ -54,17 +54,20 @@ public sealed class HlsDownloader
         if (segmentUrls.Count == 0)
             throw new InvalidOperationException("No media segments found in HLS playlist.");
 
-        item.Segments.Clear();
-        for (int i = 0; i < segmentUrls.Count; i++)
+        lock (item.Segments)
         {
-            item.Segments.Add(new DownloadSegment
+            item.Segments.Clear();
+            for (int i = 0; i < segmentUrls.Count; i++)
             {
-                Index = i,
-                StartByte = i,
-                EndByte = i,
-                TempFilePath = Path.Combine(tempDir, $"hls_{i:D5}.ts"),
-                Status = SegmentStatus.Pending
-            });
+                item.Segments.Add(new DownloadSegment
+                {
+                    Index = i,
+                    StartByte = i,
+                    EndByte = i,
+                    TempFilePath = Path.Combine(tempDir, $"hls_{i:D5}.ts"),
+                    Status = SegmentStatus.Pending
+                });
+            }
         }
 
         item.TotalBytes = null;
@@ -76,37 +79,91 @@ public sealed class HlsDownloader
         long totalBytesDownloaded = 0;
         var sw = Stopwatch.StartNew();
 
-        var tasks = item.Segments.Select(async seg =>
+        List<DownloadSegment> segmentsSnapshot;
+        lock (item.Segments)
+        {
+            segmentsSnapshot = item.Segments.ToList();
+        }
+
+        var tasks = segmentsSnapshot.Select(async seg =>
         {
             await sem.WaitAsync(ct).ConfigureAwait(false);
             try
             {
-                seg.Status = SegmentStatus.Receiving;
-                using var req = HttpMetadataProber.BuildRequest(HttpMethod.Get, new Uri(segmentUrls[seg.Index]), item.Headers);
-                using var resp = await _httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-                resp.EnsureSuccessStatusCode();
-
-                await using var stream = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-                await using var fs = new FileStream(seg.TempFilePath, FileMode.Create, FileAccess.Write, FileShare.None, 65_536, FileOptions.Asynchronous);
-
-                var buffer = new byte[65_536];
-                int read;
-                while ((read = await stream.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+                const int maxRetries = 3;
+                for (int attempt = 0; attempt <= maxRetries; attempt++)
                 {
-                    if (itemThrottler != null)
-                        await itemThrottler.ThrottleAsync(read, ct).ConfigureAwait(false);
-                    if (globalThrottler != null)
-                        await globalThrottler.ThrottleAsync(read, ct).ConfigureAwait(false);
+                    ct.ThrowIfCancellationRequested();
+                    long bytesThisAttempt = 0;
+                    try
+                    {
+                        seg.Status = SegmentStatus.Receiving;
+                        using var req = HttpMetadataProber.BuildRequest(HttpMethod.Get, new Uri(segmentUrls[seg.Index]), item.Headers);
+                        if (attempt > 0)
+                            req.Headers.ConnectionClose = true;
 
-                    await fs.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
-                    seg.DownloadedBytes += read;
-                    long total = Interlocked.Add(ref totalBytesDownloaded, read);
-                    item.DownloadedBytes = total;
-                    item.CurrentSpeedBytesPerSec = total / Math.Max(0.2, sw.Elapsed.TotalSeconds);
+                        using var resp = await _httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                        resp.EnsureSuccessStatusCode();
+
+                        await using var stream = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+                        await using var fs = new FileStream(seg.TempFilePath, FileMode.Create, FileAccess.Write, FileShare.None, 65_536, FileOptions.Asynchronous);
+
+                        var buffer = new byte[65_536];
+                        seg.DownloadedBytes = 0;
+                        while (true)
+                        {
+                            int read;
+                            using (var readCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+                            {
+                                readCts.CancelAfter(TimeSpan.FromSeconds(15));
+                                try
+                                {
+                                    read = await stream.ReadAsync(buffer, readCts.Token).ConfigureAwait(false);
+                                }
+                                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                                {
+                                    throw new TimeoutException($"HLS segment {seg.Index} stalled (no data for 15s).");
+                                }
+                            }
+
+                            if (read == 0)
+                                break;
+
+                            if (itemThrottler != null)
+                                await itemThrottler.ThrottleAsync(read, ct).ConfigureAwait(false);
+                            if (globalThrottler != null)
+                                await globalThrottler.ThrottleAsync(read, ct).ConfigureAwait(false);
+
+                            await fs.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
+                            seg.DownloadedBytes += read;
+                            bytesThisAttempt += read;
+                            long total = Interlocked.Add(ref totalBytesDownloaded, read);
+                            item.DownloadedBytes = total;
+                            item.CurrentSpeedBytesPerSec = total / Math.Max(0.2, sw.Elapsed.TotalSeconds);
+                        }
+
+                        seg.Status = SegmentStatus.Completed;
+                        seg.LastError = null;
+                        onProgress?.Invoke(item);
+                        break;
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        seg.Status = SegmentStatus.Paused;
+                        throw;
+                    }
+                    catch (Exception ex) when (attempt < maxRetries)
+                    {
+                        if (bytesThisAttempt > 0)
+                        {
+                            Interlocked.Add(ref totalBytesDownloaded, -bytesThisAttempt);
+                            item.DownloadedBytes = Math.Max(0, Interlocked.Read(ref totalBytesDownloaded));
+                        }
+                        seg.RetryCount = attempt + 1;
+                        seg.LastError = ex.Message;
+                        await Task.Delay(500 * (attempt + 1), ct).ConfigureAwait(false);
+                    }
                 }
-
-                seg.Status = SegmentStatus.Completed;
-                onProgress?.Invoke(item);
             }
             finally
             {
@@ -229,7 +286,10 @@ public sealed class HlsDownloader
             if (proc == null)
                 return false;
 
-            await proc.WaitForExitAsync(ct).ConfigureAwait(false);
+            // Drain stdout & stderr concurrently to prevent pipe buffer deadlock on verbose ffmpeg output.
+            var stdoutDrain = proc.StandardOutput.ReadToEndAsync(ct);
+            var stderrDrain = proc.StandardError.ReadToEndAsync(ct);
+            await Task.WhenAll(proc.WaitForExitAsync(ct), stdoutDrain, stderrDrain).ConfigureAwait(false);
             return proc.ExitCode == 0 && File.Exists(outputPath);
         }
         catch
