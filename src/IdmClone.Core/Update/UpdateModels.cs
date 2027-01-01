@@ -8,13 +8,26 @@ public enum UpdateCheckStatus
     Error
 }
 
+public enum UpdateAssetKind
+{
+    Unknown,
+    SetupPatchZip,
+    PortableDeltaPatch,
+    SetupInstallerExe,
+    PortableFullExe
+}
+
 public sealed class UpdateAssetInfo
 {
     public required string Name { get; init; }
     public required string DownloadUrl { get; init; }
     public long SizeBytes { get; init; }
-    public bool IsSetupInstaller { get; init; }
-    public bool IsPortableExe { get; init; }
+    public UpdateAssetKind Kind { get; init; }
+    public bool IsSetupInstaller => Kind == UpdateAssetKind.SetupInstallerExe;
+    public bool IsPortableExe => Kind == UpdateAssetKind.PortableFullExe;
+    public bool IsSetupPatchZip => Kind == UpdateAssetKind.SetupPatchZip;
+    public bool IsPortableDeltaPatch => Kind == UpdateAssetKind.PortableDeltaPatch;
+    public bool IsPatchPackage => Kind is UpdateAssetKind.SetupPatchZip or UpdateAssetKind.PortableDeltaPatch;
     public string? ExpectedSha256 { get; init; }
 }
 
@@ -27,6 +40,7 @@ public sealed class UpdateReleaseInfo
     public required string HtmlUrl { get; init; }
     public DateTimeOffset? PublishedAt { get; init; }
     public UpdateAssetInfo? PreferredAsset { get; init; }
+    public UpdateAssetInfo? FallbackFullAsset { get; init; }
     public IReadOnlyList<UpdateAssetInfo> AllAssets { get; init; } = Array.Empty<UpdateAssetInfo>();
 }
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "IDM Clone Integration Module",
-  "version": "2.0.8",
+  "version": "2.0.9",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2fQwQ/SKcB0JVJUXsq2cM6n86D3sFy6rp0JQ+cUz3hVfkUyUOqjTPAMU0xTR5RIVhiGjig8nsZvxwizfXzzIUYp/dsxErMyLyXLRyMXCxQLobrX75B1MhVXi314QgptYv9cEN2HPvnY8hSSv/YBi9jhM6bE1gcXgS6lYTqd69JXopp/Do2sypR9Tt/U3YhYdpxq+75jJ/vwAyDUN8p8qvXCvbDDXz+ZjGKQzljZc0ieaeoNyJJK19abJ/960+jG1KbyYc4gbbT0c/KD12rwSMOgiyMBOF2ROn8LVy7A0uzIaymwX/x0jV5w0GXEcKoS3zLkgBA9E4fPpzt8Zypu0pQIDAQAB",
   "description": "Captures browser downloads and sniffing video/audio streams for IDM Clone desktop app.",
   "permissions": [

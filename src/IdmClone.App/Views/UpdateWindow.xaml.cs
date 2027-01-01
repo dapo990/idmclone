@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using IdmClone.App.Helpers;
 using IdmClone.App.Localization;
@@ -149,8 +150,11 @@ public partial class UpdateWindow : Window
 
                 if (rel.PreferredAsset != null)
                 {
+                    string assetFmt = rel.PreferredAsset.IsPatchPackage
+                        ? LocalizationManager.Get("Loc_Upd_AssetPatchInfo", "Lightweight patch package: {0} ({1})")
+                        : LocalizationManager.Get("Loc_Upd_AssetInfo", "Recommended package: {0} ({1})");
                     AssetMetaText.Text = string.Format(
-                        LocalizationManager.Get("Loc_Upd_AssetInfo", "Recommended package: {0} ({1})"),
+                        assetFmt,
                         rel.PreferredAsset.Name,
                         FormatHelper.FormatBytes(rel.PreferredAsset.SizeBytes));
                     AssetMetaText.Visibility = Visibility.Visible;
@@ -212,26 +216,55 @@ public partial class UpdateWindow : Window
         try
         {
             using var service = new GitHubUpdateService();
-            var progress = new Progress<UpdateDownloadProgress>(p =>
-            {
-                DownloadProgressBar.IsIndeterminate = p.TotalBytes <= 0;
-                DownloadProgressBar.Value = p.Percentage;
-                DownloadStatusText.Text = string.Format(
-                    LocalizationManager.Get("Loc_Upd_Downloading", "Downloading {0}... {1:F1}% ({2} / {3})"),
-                    asset.Name,
-                    p.Percentage,
-                    FormatHelper.FormatBytes(p.BytesReceived),
-                    p.TotalBytes > 0 ? FormatHelper.FormatBytes(p.TotalBytes) : "?");
-            });
-
             string updatesDir = GitHubUpdateService.GetDefaultUpdatesDirectory();
-            string filePath = await service.DownloadAssetAsync(asset, updatesDir, progress, ct);
 
-            DownloadStatusText.Text = LocalizationManager.Get("Loc_Upd_Launching", "Download complete! Launching updater...");
-            DownloadProgressBar.IsIndeterminate = false;
-            DownloadProgressBar.Value = 100;
+            async Task<string> DownloadWithUiAsync(UpdateAssetInfo targetAsset)
+            {
+                DownloadProgressBar.Value = 0;
+                DownloadProgressBar.IsIndeterminate = targetAsset.SizeBytes <= 0;
+                var progress = new Progress<UpdateDownloadProgress>(p =>
+                {
+                    DownloadProgressBar.IsIndeterminate = p.TotalBytes <= 0;
+                    DownloadProgressBar.Value = p.Percentage;
+                    DownloadStatusText.Text = string.Format(
+                        LocalizationManager.Get("Loc_Upd_Downloading", "Downloading {0}... {1:F1}% ({2} / {3})"),
+                        targetAsset.Name,
+                        p.Percentage,
+                        FormatHelper.FormatBytes(p.BytesReceived),
+                        p.TotalBytes > 0 ? FormatHelper.FormatBytes(p.TotalBytes) : "?");
+                });
+                return await service.DownloadAssetAsync(targetAsset, updatesDir, progress, ct);
+            }
 
-            GitHubUpdateService.LaunchDownloadedUpdate(filePath, asset.IsSetupInstaller);
+            string filePath = await DownloadWithUiAsync(asset);
+
+            try
+            {
+                if (asset.IsPortableDeltaPatch)
+                {
+                    DownloadProgressBar.IsIndeterminate = true;
+                    DownloadStatusText.Text = LocalizationManager.Get("Loc_Upd_ApplyingPatch", "Applying delta patch and verifying SHA-256...");
+                }
+                else
+                {
+                    DownloadStatusText.Text = LocalizationManager.Get("Loc_Upd_Launching", "Download complete! Launching updater...");
+                    DownloadProgressBar.IsIndeterminate = false;
+                    DownloadProgressBar.Value = 100;
+                }
+
+                await Task.Run(() => GitHubUpdateService.LaunchDownloadedUpdate(filePath, asset.Kind), ct);
+            }
+            catch (InvalidDataException) when (asset.IsPatchPackage && _currentResult?.LatestRelease?.FallbackFullAsset != null)
+            {
+                // Seamless fallback to full installer/portable EXE if delta patch base does not match
+                var fallback = _currentResult.LatestRelease.FallbackFullAsset;
+                DownloadStatusText.Text = LocalizationManager.Get("Loc_Upd_FallbackFull", "Patch base mismatch; falling back to full package download...");
+                string fullPath = await DownloadWithUiAsync(fallback);
+                DownloadStatusText.Text = LocalizationManager.Get("Loc_Upd_Launching", "Download complete! Launching updater...");
+                DownloadProgressBar.IsIndeterminate = false;
+                DownloadProgressBar.Value = 100;
+                await Task.Run(() => GitHubUpdateService.LaunchDownloadedUpdate(fullPath, fallback.Kind), ct);
+            }
 
             if (_requestAppExit != null)
             {

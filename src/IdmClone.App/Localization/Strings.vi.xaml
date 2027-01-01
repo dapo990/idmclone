@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- App & MainWindow -->
-    <sys:String x:Key="Loc_AppTitle">IDM Clone v2.0.8 - Trình Quản Lý Tải Xuống</sys:String>
+    <sys:String x:Key="Loc_AppTitle">IDM Clone v2.0.9 - Trình Quản Lý Tải Xuống</sys:String>
     <sys:String x:Key="Loc_Menu_Tasks">_Tác vụ</sys:String>
     <sys:String x:Key="Loc_Menu_AddNew">Thêm _liên kết tải mới...</sys:String>
     <sys:String x:Key="Loc_Menu_Exit">_Thoát</sys:String>
@@ -269,7 +269,7 @@
 
     <sys:String x:Key="Loc_Msg_ConfirmDeleteFile">Xóa {0} mục đã chọn VÀ xóa luôn tệp đã tải trên ổ đĩa?</sys:String>
     <sys:String x:Key="Loc_Msg_ConfirmTitle">Xác nhận xóa</sys:String>
-    <sys:String x:Key="Loc_Msg_About">IDM Clone v2.0.8&#x0a;Trình quản lý tải xuống đa luồng HTTP/HLS tích hợp Chrome &amp; Edge.&#x0a;Phát triển trên .NET 8 WPF.</sys:String>
+    <sys:String x:Key="Loc_Msg_About">IDM Clone v2.0.9&#x0a;Trình quản lý tải xuống đa luồng HTTP/HLS tích hợp Chrome &amp; Edge.&#x0a;Phát triển trên .NET 8 WPF.</sys:String>
 
     <!-- Updater (GitHub Releases) -->
     <sys:String x:Key="Loc_Menu_CheckUpdate">_Kiểm tra cập nhật...</sys:String>
@@ -298,6 +298,9 @@
     <sys:String x:Key="Loc_Upd_VersionCompare">Hiện tại: v{0}  →  Mới nhất: v{1}</sys:String>
     <sys:String x:Key="Loc_Upd_PublishedAt">Ngày phát hành: {0}</sys:String>
     <sys:String x:Key="Loc_Upd_AssetInfo">Gói tải đề xuất: {0} ({1})</sys:String>
+    <sys:String x:Key="Loc_Upd_AssetPatchInfo">Gói vá nhẹ: {0} ({1})</sys:String>
+    <sys:String x:Key="Loc_Upd_ApplyingPatch">Đang ghép gói vá và kiểm tra SHA-256...</sys:String>
+    <sys:String x:Key="Loc_Upd_FallbackFull">Gói vá không khớp bản hiện tại, đang tự chuyển sang tải bản đầy đủ...</sys:String>
     <sys:String x:Key="Loc_Upd_NoAsset">Không tìm thấy tệp .exe phù hợp trong bản phát hành này. Bạn có thể mở trang GitHub để tải thủ công.</sys:String>
     <sys:String x:Key="Loc_Upd_NotesLabel">Nội dung cập nhật (Release Notes):</sys:String>
     <sys:String x:Key="Loc_Upd_NoNotes">Không có ghi chú phát hành.</sys:String>

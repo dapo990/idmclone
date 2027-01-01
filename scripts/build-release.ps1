@@ -89,8 +89,23 @@ if (-not $SkipTests) {
     Write-Host "[1/5] Skipping tests (-SkipTests specified)." -ForegroundColor DarkYellow
 }
 
-Write-Host "[2/5] Cleaning old dist artifacts (keeping only latest)..." -ForegroundColor Yellow
+Write-Host "[2/5] Cleaning old dist artifacts (preserving previous portable EXE for binary delta patch)..." -ForegroundColor Yellow
+$PrevPortableTempDir = Join-Path $env:TEMP "idmclone_prev_portable"
+$PrevPortablePath = $null
+$PrevPortableVersion = $null
 if (Test-Path $DistDir) {
+    $prevExe = Get-ChildItem -Path $DistDir -Filter "IdmClone-v*-win-x64-portable.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($prevExe -and $prevExe.Name -match '^IdmClone-v([0-9]+\.[0-9]+\.[0-9]+)-win-x64-portable\.exe$') {
+        $foundVer = $Matches[1]
+        if ($foundVer -ne $Version) {
+            if (Test-Path $PrevPortableTempDir) { Remove-Item $PrevPortableTempDir -Recurse -Force }
+            New-Item -ItemType Directory -Force -Path $PrevPortableTempDir | Out-Null
+            $PrevPortablePath = Join-Path $PrevPortableTempDir $prevExe.Name
+            Copy-Item -Path $prevExe.FullName -Destination $PrevPortablePath -Force
+            $PrevPortableVersion = $foundVer
+            Write-Host "  Saved previous portable base: v$PrevPortableVersion" -ForegroundColor DarkCyan
+        }
+    }
     Get-ChildItem -Path $DistDir -Force | Remove-Item -Recurse -Force
 }
 New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
@@ -145,6 +160,40 @@ $SetupPath = Join-Path $DistDir "IdmClone-v$Version-win-x64-setup.exe"
 & $IsccExe "/DMyAppVersion=$Version" "/DSourceDir=$SetupStagingDir" "/DOutputDir=$DistDir" $IssPath
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup build failed with exit code $LASTEXITCODE" }
 
+# Build lightweight Setup Patch ZIP (app binaries + extension only, ~1-2 MB)
+$SetupPatchZipPath = Join-Path $DistDir "IdmClone-v$Version-win-x64-setup-patch.zip"
+$PatchStagingDir = Join-Path $DistDir "patch-staging"
+New-Item -ItemType Directory -Force -Path $PatchStagingDir | Out-Null
+$AppPatchPatterns = @(
+    "IdmClone.App.exe", "IdmClone.App.dll", "IdmClone.App.deps.json", "IdmClone.App.runtimeconfig.json",
+    "IdmClone.Core.dll",
+    "IdmClone.NativeHost.exe", "IdmClone.NativeHost.dll", "IdmClone.NativeHost.deps.json", "IdmClone.NativeHost.runtimeconfig.json",
+    "README.md"
+)
+foreach ($pat in $AppPatchPatterns) {
+    $srcFile = Join-Path $SetupStagingDir $pat
+    if (Test-Path $srcFile) {
+        Copy-Item -Path $srcFile -Destination (Join-Path $PatchStagingDir $pat) -Force
+    }
+}
+Copy-Item -Path (Join-Path $SetupStagingDir "extension") -Destination (Join-Path $PatchStagingDir "extension") -Recurse -Force
+[System.IO.Compression.ZipFile]::CreateFromDirectory($PatchStagingDir, $SetupPatchZipPath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+Remove-Item -Path $PatchStagingDir -Recurse -Force
+
+# Build lightweight Portable Binary Delta Patch (if a previous portable EXE version existed)
+$PortablePatchPath = $null
+if ($PrevPortablePath -and (Test-Path $PrevPortablePath) -and $PrevPortableVersion) {
+    $PortablePatchPath = Join-Path $DistDir "IdmClone-v$PrevPortableVersion-to-v$Version-win-x64-portable.binpatch"
+    $NativeHostExe = Join-Path $SetupStagingDir "IdmClone.NativeHost.exe"
+    Write-Host "  Generating portable binary delta patch (v$PrevPortableVersion -> v$Version)..." -ForegroundColor Yellow
+    & $NativeHostExe --make-binpatch $PrevPortablePath $PortableExePath $PortablePatchPath
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "Binary delta patch generation failed; continuing without portable delta patch."
+        $PortablePatchPath = $null
+    }
+    Remove-Item -Path $PrevPortableTempDir -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 Write-Host "[5/5] Cleaning temporary staging directories..." -ForegroundColor Yellow
 Remove-Item -Path $SetupStagingDir -Recurse -Force
 if (Test-Path $EmbeddedExtZip) {
@@ -153,7 +202,11 @@ if (Test-Path $EmbeddedExtZip) {
 
 Write-Host ""
 Write-Host "=== Release Build Complete (Latest Only) ===" -ForegroundColor Green
-foreach ($artifact in @($PortableExePath, $SetupPath)) {
+$allArtifacts = @($PortableExePath, $SetupPath, $SetupPatchZipPath)
+if ($PortablePatchPath -and (Test-Path $PortablePatchPath)) {
+    $allArtifacts += $PortablePatchPath
+}
+foreach ($artifact in $allArtifacts) {
     $fi = Get-Item $artifact
     $mb = [Math]::Round($fi.Length / 1MB, 2)
     $hash = (Get-FileHash $artifact -Algorithm SHA256).Hash

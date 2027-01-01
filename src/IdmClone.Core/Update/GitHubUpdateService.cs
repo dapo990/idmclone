@@ -27,7 +27,7 @@ public sealed class GitHubUpdateService : IDisposable
     public GitHubUpdateService(HttpClient? httpClient = null, string apiBaseUrl = "https://api.github.com")
     {
         _ownsHttpClient = httpClient == null;
-        _http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        _http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         _apiBaseUrl = apiBaseUrl.TrimEnd('/');
     }
 
@@ -44,7 +44,7 @@ public sealed class GitHubUpdateService : IDisposable
         }
 
         var v = asm.GetName().Version;
-        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "2.0.5";
+        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "2.0.9";
     }
 
     /// <summary>
@@ -74,10 +74,6 @@ public sealed class GitHubUpdateService : IDisposable
         return false;
     }
 
-    /// <summary>
-    /// Normalizes inputs like "owner/repo", "https://github.com/owner/repo", or "https://github.com/owner/repo/releases"
-    /// into "owner/repo". Returns null if invalid.
-    /// </summary>
     public static string? NormalizeRepoSlug(string? input)
     {
         if (string.IsNullOrWhiteSpace(input))
@@ -126,7 +122,6 @@ public sealed class GitHubUpdateService : IDisposable
         if (s.StartsWith("v", StringComparison.OrdinalIgnoreCase))
             s = s[1..];
 
-        // Strip build metadata (+...) and pre-release (-...)
         int cut = s.IndexOfAny(['-', '+']);
         if (cut >= 0)
             s = s[..cut];
@@ -162,12 +157,10 @@ public sealed class GitHubUpdateService : IDisposable
         {
             if (lines[i].Contains(assetName, StringComparison.OrdinalIgnoreCase))
             {
-                // Check same line first
                 var sameLine = Sha256Regex.Match(lines[i]);
                 if (sameLine.Success)
                     return sameLine.Value.ToUpperInvariant();
 
-                // Check up to 3 following lines (matches build-release.ps1 output format: File / Size / SHA256)
                 for (int j = i + 1; j <= Math.Min(i + 3, lines.Length - 1); j++)
                 {
                     var nextLine = Sha256Regex.Match(lines[j]);
@@ -180,31 +173,93 @@ public sealed class GitHubUpdateService : IDisposable
         return null;
     }
 
-    public static UpdateAssetInfo? SelectBestAsset(IReadOnlyList<UpdateAssetInfo> assets, bool preferSetup)
+    public static UpdateAssetKind ClassifyAsset(string assetName)
+    {
+        if (string.IsNullOrWhiteSpace(assetName) ||
+            assetName.Contains("rust", StringComparison.OrdinalIgnoreCase))
+        {
+            return UpdateAssetKind.Unknown;
+        }
+
+        if (assetName.EndsWith("-setup-patch.zip", StringComparison.OrdinalIgnoreCase) ||
+            (assetName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) &&
+             assetName.Contains("patch", StringComparison.OrdinalIgnoreCase)))
+        {
+            return UpdateAssetKind.SetupPatchZip;
+        }
+
+        if (assetName.EndsWith(".binpatch", StringComparison.OrdinalIgnoreCase) &&
+            assetName.Contains("portable", StringComparison.OrdinalIgnoreCase))
+        {
+            return UpdateAssetKind.PortableDeltaPatch;
+        }
+
+        if (assetName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            if (assetName.Contains("setup", StringComparison.OrdinalIgnoreCase))
+                return UpdateAssetKind.SetupInstallerExe;
+            if (assetName.Contains("portable", StringComparison.OrdinalIgnoreCase))
+                return UpdateAssetKind.PortableFullExe;
+        }
+
+        return UpdateAssetKind.Unknown;
+    }
+
+    public static UpdateAssetInfo? SelectBestAsset(
+        IReadOnlyList<UpdateAssetInfo> assets,
+        bool preferSetup,
+        string? currentVersion = null)
     {
         if (assets.Count == 0)
             return null;
 
-        // Filter to .NET Windows x64 executables, ignoring Rust edition assets if both are published together.
-        var dotnetExes = assets
-            .Where(a =>
-                a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
-                !a.Name.Contains("rust", StringComparison.OrdinalIgnoreCase))
+        var valid = assets
+            .Where(a => a.Kind != UpdateAssetKind.Unknown &&
+                        !a.Name.Contains("rust", StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        if (dotnetExes.Count == 0)
+        if (valid.Count == 0)
             return null;
 
         if (preferSetup)
         {
-            return dotnetExes.FirstOrDefault(a => a.IsSetupInstaller)
-                ?? dotnetExes.FirstOrDefault(a => a.IsPortableExe)
-                ?? dotnetExes[0];
+            // Prefer lightweight Setup Patch ZIP (~1-2 MB) over full Setup EXE (~50 MB)
+            return valid.FirstOrDefault(a => a.Kind == UpdateAssetKind.SetupPatchZip)
+                ?? valid.FirstOrDefault(a => a.Kind == UpdateAssetKind.SetupInstallerExe)
+                ?? valid.FirstOrDefault(a => a.Kind == UpdateAssetKind.PortableFullExe);
         }
 
-        return dotnetExes.FirstOrDefault(a => a.IsPortableExe)
-            ?? dotnetExes.FirstOrDefault(a => a.IsSetupInstaller)
-            ?? dotnetExes[0];
+        // Portable: prefer matching binary delta patch (e.g. IdmClone-v2.0.8-to-v2.0.9-win-x64-portable.binpatch)
+        if (!string.IsNullOrWhiteSpace(currentVersion))
+        {
+            string cleanCurrent = currentVersion.Trim().TrimStart('v', 'V');
+            string expectedFromMarker = $"v{cleanCurrent}-to-";
+            var matchingDelta = valid.FirstOrDefault(a =>
+                a.Kind == UpdateAssetKind.PortableDeltaPatch &&
+                a.Name.Contains(expectedFromMarker, StringComparison.OrdinalIgnoreCase));
+            if (matchingDelta != null)
+                return matchingDelta;
+        }
+
+        return valid.FirstOrDefault(a => a.Kind == UpdateAssetKind.PortableFullExe)
+            ?? valid.FirstOrDefault(a => a.Kind == UpdateAssetKind.SetupInstallerExe);
+    }
+
+    public static UpdateAssetInfo? SelectFallbackFullAsset(
+        IReadOnlyList<UpdateAssetInfo> assets,
+        bool preferSetup)
+    {
+        var valid = assets
+            .Where(a => a.Kind is UpdateAssetKind.SetupInstallerExe or UpdateAssetKind.PortableFullExe &&
+                        !a.Name.Contains("rust", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (valid.Count == 0)
+            return null;
+
+        return preferSetup
+            ? valid.FirstOrDefault(a => a.Kind == UpdateAssetKind.SetupInstallerExe) ?? valid[0]
+            : valid.FirstOrDefault(a => a.Kind == UpdateAssetKind.PortableFullExe) ?? valid[0];
     }
 
     public async Task<UpdateCheckResult> CheckForUpdateAsync(
@@ -278,18 +333,13 @@ public sealed class GitHubUpdateService : IDisposable
                     if (string.IsNullOrWhiteSpace(assetName) || string.IsNullOrWhiteSpace(downloadUrl))
                         continue;
 
-                    bool isSetup = assetName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
-                                   assetName.Contains("setup", StringComparison.OrdinalIgnoreCase);
-                    bool isPortable = assetName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
-                                      assetName.Contains("portable", StringComparison.OrdinalIgnoreCase);
-
+                    var kind = ClassifyAsset(assetName);
                     assets.Add(new UpdateAssetInfo
                     {
                         Name = assetName,
                         DownloadUrl = downloadUrl,
                         SizeBytes = size,
-                        IsSetupInstaller = isSetup,
-                        IsPortableExe = isPortable,
+                        Kind = kind,
                         ExpectedSha256 = ExtractSha256FromNotes(body, assetName)
                     });
                 }
@@ -297,7 +347,8 @@ public sealed class GitHubUpdateService : IDisposable
 
             string cleanVersion = tagName.TrimStart('v', 'V');
             bool useSetup = preferSetup ?? IsInstalledDistribution();
-            var preferred = SelectBestAsset(assets, useSetup);
+            var preferred = SelectBestAsset(assets, useSetup, currentVersion);
+            var fallback = SelectFallbackFullAsset(assets, useSetup);
 
             var release = new UpdateReleaseInfo
             {
@@ -308,6 +359,7 @@ public sealed class GitHubUpdateService : IDisposable
                 HtmlUrl = htmlUrl,
                 PublishedAt = publishedAt,
                 PreferredAsset = preferred,
+                FallbackFullAsset = fallback,
                 AllAssets = assets
             };
 
@@ -396,28 +448,15 @@ public sealed class GitHubUpdateService : IDisposable
 
     public static void LaunchDownloadedUpdate(
         string downloadedFilePath,
-        bool isSetupInstaller,
-        string? currentExecutablePath = null)
+        UpdateAssetKind assetKind,
+        string? currentExecutablePath = null,
+        string? installDirectory = null)
     {
         if (!File.Exists(downloadedFilePath))
             throw new FileNotFoundException("Downloaded update file not found.", downloadedFilePath);
 
-        if (isSetupInstaller)
+        if (assetKind == UpdateAssetKind.SetupInstallerExe)
         {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = downloadedFilePath,
-                UseShellExecute = true
-            });
-            return;
-        }
-
-        string targetExe = currentExecutablePath ?? Environment.ProcessPath ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(targetExe) ||
-            !File.Exists(targetExe) ||
-            Path.GetFileName(targetExe).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
-        {
-            // Running via `dotnet run` or unknown path: open the downloaded portable exe directly
             Process.Start(new ProcessStartInfo
             {
                 FileName = downloadedFilePath,
@@ -427,6 +466,86 @@ public sealed class GitHubUpdateService : IDisposable
         }
 
         int pid = Environment.ProcessId;
+        string targetExe = currentExecutablePath ?? Environment.ProcessPath ?? string.Empty;
+
+        if (assetKind == UpdateAssetKind.SetupPatchZip)
+        {
+            string appDir = (installDirectory ?? AppContext.BaseDirectory).TrimEnd('\\', '/');
+            string relaunchExe = !string.IsNullOrWhiteSpace(targetExe) && File.Exists(targetExe)
+                ? targetExe
+                : Path.Combine(appDir, "IdmClone.App.exe");
+
+            string psPath = Path.Combine(Path.GetTempPath(), $"idmclone_setup_patch_{Guid.NewGuid():N}.ps1");
+            string psScript = $$"""
+                $ErrorActionPreference = 'Stop'
+                $pidToWait = {{pid}}
+                for ($i = 0; $i -lt 60; $i++) {
+                    if (-not (Get-Process -Id $pidToWait -ErrorAction SilentlyContinue)) { break }
+                    Start-Sleep -Milliseconds 500
+                }
+                Start-Sleep -Milliseconds 400
+                Add-Type -AssemblyName System.IO.Compression.FileSystem
+                $zip = [System.IO.Compression.ZipFile]::OpenRead("{{EscapePs(downloadedFilePath)}}")
+                try {
+                    foreach ($entry in $zip.Entries) {
+                        $dest = Join-Path "{{EscapePs(appDir)}}" $entry.FullName
+                        if ([string]::IsNullOrEmpty($entry.Name)) {
+                            New-Item -ItemType Directory -Force -Path $dest | Out-Null
+                        } else {
+                            $parent = Split-Path -Parent $dest
+                            if (-not (Test-Path $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+                            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $dest, $true)
+                        }
+                    }
+                } finally {
+                    $zip.Dispose()
+                }
+                Start-Process "{{EscapePs(relaunchExe)}}"
+                Remove-Item -LiteralPath "{{EscapePs(psPath)}}" -Force -ErrorAction SilentlyContinue
+                """;
+
+            File.WriteAllText(psPath, psScript, new UTF8Encoding(false));
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{psPath}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden
+            });
+            return;
+        }
+
+        string exeToSwap = downloadedFilePath;
+        if (assetKind == UpdateAssetKind.PortableDeltaPatch)
+        {
+            if (string.IsNullOrWhiteSpace(targetExe) ||
+                !File.Exists(targetExe) ||
+                Path.GetFileName(targetExe).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException("Cannot apply binary delta patch when running outside a packaged portable executable.");
+            }
+
+            string reconstructedExe = Path.Combine(
+                Path.GetDirectoryName(downloadedFilePath) ?? GetDefaultUpdatesDirectory(),
+                Path.GetFileNameWithoutExtension(downloadedFilePath) + ".reconstructed.exe");
+
+            BinaryDeltaPatcher.ApplyPatch(targetExe, downloadedFilePath, reconstructedExe);
+            exeToSwap = reconstructedExe;
+        }
+
+        if (string.IsNullOrWhiteSpace(targetExe) ||
+            !File.Exists(targetExe) ||
+            Path.GetFileName(targetExe).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = exeToSwap,
+                UseShellExecute = true
+            });
+            return;
+        }
+
         string scriptPath = Path.Combine(Path.GetTempPath(), $"idmclone_update_{Guid.NewGuid():N}.cmd");
         string script = $"""
             @echo off
@@ -437,10 +556,10 @@ public sealed class GitHubUpdateService : IDisposable
                 timeout /t 1 /nobreak >NUL
                 goto waitloop
             )
-            copy /Y "{downloadedFilePath}" "{targetExe}" >NUL
+            copy /Y "{exeToSwap}" "{targetExe}" >NUL
             if errorlevel 1 (
                 timeout /t 2 /nobreak >NUL
-                copy /Y "{downloadedFilePath}" "{targetExe}" >NUL
+                copy /Y "{exeToSwap}" "{targetExe}" >NUL
             )
             start "" "{targetExe}"
             del "%~f0" >NUL 2>&1
@@ -464,6 +583,8 @@ public sealed class GitHubUpdateService : IDisposable
             "IdmClone",
             "updates");
 
+    private static string EscapePs(string s) => s.Replace("`", "``").Replace("\"", "`\"");
+
     private static async Task<string> ComputeSha256Async(string filePath, CancellationToken cancellationToken)
     {
         await using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
@@ -474,7 +595,7 @@ public sealed class GitHubUpdateService : IDisposable
     private static string SanitizeUserAgentVersion(string version)
     {
         string cleaned = new string(version.Where(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_').ToArray());
-        return string.IsNullOrWhiteSpace(cleaned) ? "2.0.5" : cleaned;
+        return string.IsNullOrWhiteSpace(cleaned) ? "2.0.9" : cleaned;
     }
 
     private static void TryDeleteFile(string path)

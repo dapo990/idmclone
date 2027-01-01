@@ -40,37 +40,101 @@ public sealed class GitHubUpdateServiceTests
     }
 
     [Fact]
-    public void SelectBestAsset_IgnoresRustAssets_AndPrefersMatchingDistribution()
+    public void SelectBestAsset_PrefersLightweightPatches_AndIgnoresRustAssets()
     {
         var assets = new List<UpdateAssetInfo>
         {
             new()
             {
-                Name = "IdmClone-Rust-v2.0.6-win-x64-setup.exe",
+                Name = "IdmClone-Rust-v2.0.9-win-x64-setup.exe",
                 DownloadUrl = "https://example.invalid/rust-setup.exe",
-                IsSetupInstaller = true
+                Kind = GitHubUpdateService.ClassifyAsset("IdmClone-Rust-v2.0.9-win-x64-setup.exe")
             },
             new()
             {
-                Name = "IdmClone-v2.0.6-win-x64-portable.exe",
+                Name = "IdmClone-v2.0.9-win-x64-portable.exe",
                 DownloadUrl = "https://example.invalid/portable.exe",
-                IsPortableExe = true
+                Kind = UpdateAssetKind.PortableFullExe
             },
             new()
             {
-                Name = "IdmClone-v2.0.6-win-x64-setup.exe",
+                Name = "IdmClone-v2.0.9-win-x64-setup.exe",
                 DownloadUrl = "https://example.invalid/setup.exe",
-                IsSetupInstaller = true
+                Kind = UpdateAssetKind.SetupInstallerExe
+            },
+            new()
+            {
+                Name = "IdmClone-v2.0.9-win-x64-setup-patch.zip",
+                DownloadUrl = "https://example.invalid/setup-patch.zip",
+                Kind = UpdateAssetKind.SetupPatchZip
+            },
+            new()
+            {
+                Name = "IdmClone-v2.0.8-to-v2.0.9-win-x64-portable.binpatch",
+                DownloadUrl = "https://example.invalid/portable.binpatch",
+                Kind = UpdateAssetKind.PortableDeltaPatch
             }
         };
 
-        var setupPick = GitHubUpdateService.SelectBestAsset(assets, preferSetup: true);
-        var portablePick = GitHubUpdateService.SelectBestAsset(assets, preferSetup: false);
+        var setupPick = GitHubUpdateService.SelectBestAsset(assets, preferSetup: true, currentVersion: "2.0.8");
+        var portableFrom208 = GitHubUpdateService.SelectBestAsset(assets, preferSetup: false, currentVersion: "2.0.8");
+        var portableFrom207 = GitHubUpdateService.SelectBestAsset(assets, preferSetup: false, currentVersion: "2.0.7");
 
         Assert.NotNull(setupPick);
-        Assert.Equal("IdmClone-v2.0.6-win-x64-setup.exe", setupPick!.Name);
-        Assert.NotNull(portablePick);
-        Assert.Equal("IdmClone-v2.0.6-win-x64-portable.exe", portablePick!.Name);
+        Assert.Equal("IdmClone-v2.0.9-win-x64-setup-patch.zip", setupPick!.Name);
+
+        Assert.NotNull(portableFrom208);
+        Assert.Equal("IdmClone-v2.0.8-to-v2.0.9-win-x64-portable.binpatch", portableFrom208!.Name);
+
+        Assert.NotNull(portableFrom207);
+        Assert.Equal("IdmClone-v2.0.9-win-x64-portable.exe", portableFrom207!.Name);
+    }
+
+    [Fact]
+    public void BinaryDeltaPatcher_CreatesCompactPatch_AndReconstructsExactTarget()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), "IdmDeltaTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            string srcPath = Path.Combine(tempDir, "old.exe");
+            string dstPath = Path.Combine(tempDir, "new.exe");
+            string patchPath = Path.Combine(tempDir, "delta.binpatch");
+            string outPath = Path.Combine(tempDir, "reconstructed.exe");
+
+            // 1 MB pseudo-random source with small 4 KB modification in the middle
+            var rng = new Random(12345);
+            byte[] src = new byte[1024 * 1024];
+            rng.NextBytes(src);
+
+            byte[] dst = new byte[src.Length + 2048];
+            Buffer.BlockCopy(src, 0, dst, 0, 500_000);
+            byte[] changed = new byte[4096];
+            rng.NextBytes(changed);
+            Buffer.BlockCopy(changed, 0, dst, 500_000, changed.Length);
+            Buffer.BlockCopy(src, 500_000 + 2048, dst, 500_000 + 4096, src.Length - (500_000 + 2048));
+
+            File.WriteAllBytes(srcPath, src);
+            File.WriteAllBytes(dstPath, dst);
+
+            BinaryDeltaPatcher.CreatePatch(srcPath, dstPath, patchPath);
+
+            long patchSize = new FileInfo(patchPath).Length;
+            Assert.True(patchSize < 50_000, $"Expected compact delta patch (< 50 KB), got {patchSize} bytes.");
+
+            BinaryDeltaPatcher.ApplyPatch(srcPath, patchPath, outPath);
+            Assert.Equal(dst, File.ReadAllBytes(outPath));
+
+            // Wrong base file must be rejected cleanly via SHA-256 check
+            string wrongSrc = Path.Combine(tempDir, "wrong.exe");
+            File.WriteAllBytes(wrongSrc, Encoding.UTF8.GetBytes("different-base-binary"));
+            Assert.Throws<InvalidDataException>(() => BinaryDeltaPatcher.ApplyPatch(wrongSrc, patchPath, outPath));
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, recursive: true);
+        }
     }
 
     [Fact]

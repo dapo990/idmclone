@@ -1,7 +1,7 @@
 # IDM Clone — Change Notes & Quick-Resume Snapshot
 
 ## Quick-Resume Snapshot
-- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.8** Complete & Live-Verified (`dist/`, 56/56 tests, GitHub Releases Updater hardcoded to `dapo990/idmclone`, `Loc_AppTitle` + `Loc_Msg_About` auto-synced on every build, published on GitHub Releases). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, và **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` mỗi khi có thay đổi code**.)*
+- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.9** Complete & Live-Verified (`dist/`, 57/57 tests, Lightweight Patch Updates for BOTH Setup (`-setup-patch.zip`) and Portable (`-portable.binpatch` binary delta with SHA-256 verification + automatic full-EXE fallback)). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, và **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` mỗi khi có thay đổi code**.)*
 - **Git Branch / Context**: Initial `master`/`main` repository in `d:\IDM clone`.
 - **Toolchain Note**:
   - **C# (.NET 8 — Active)**: `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe` (8.0.428). Persistence at `%LOCALAPPDATA%\IdmClone\idmclone.db`.
@@ -26,6 +26,14 @@
 ---
 
 ## Chronological Change Log
+
+### 2027-01-01 — C# Edition V2.0.9 (Lightweight Patch Updates for Both Setup & Portable Editions)
+- **Files Touched**:
+  - `src/IdmClone.Core/Update/BinaryDeltaPatcher.cs` — Added pure-C# indexed-anchor + Brotli binary delta patcher (`CreatePatch` / `ApplyPatch`) with strict source & reconstructed-target SHA-256 verification.
+  - `src/IdmClone.Core/Update/UpdateModels.cs`, `src/IdmClone.Core/Update/GitHubUpdateService.cs`, `src/IdmClone.NativeHost/Program.cs` — Added `SetupPatchZip` (`*-setup-patch.zip`) and `PortableDeltaPatch` (`*-v<from>-to-v<to>-win-x64-portable.binpatch`) asset classification, selection, `--make-binpatch` CLI mode, and in-place patch apply + fallback logic.
+  - `src/IdmClone.App/Views/UpdateWindow.xaml.cs`, `Strings.{vi,en}.xaml` — Added lightweight patch labels, patch-apply progress state, and seamless fallback to full `.exe` if delta base does not match.
+  - `scripts/build-release.ps1` — Automatically builds `IdmClone-v<ver>-win-x64-setup-patch.zip` (~1 MB) and `IdmClone-v<prev>-to-v<ver>-win-x64-portable.binpatch` (~1–3 MB) alongside full EXEs.
+  - `tests/IdmClone.Core.Tests/GitHubUpdateServiceTests.cs` — Added `BinaryDeltaPatcher` round-trip & corrupt-base tests + patch-selection tests (57/57 tests pass).
 
 ### 2027-01-01 — C# Edition V2.0.8 (Auto-Sync Window Title `Loc_AppTitle` Version on Every Build)
 - **Files Touched**:
