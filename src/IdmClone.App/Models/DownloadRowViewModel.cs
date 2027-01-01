@@ -22,7 +22,7 @@ public sealed class DownloadRowViewModel : INotifyPropertyChanged
     public DownloadStatus Status => Item.Status;
     public string SizeText => FormatHelper.FormatBytes(Item.TotalBytes ?? (Item.Status == DownloadStatus.Completed ? Item.DownloadedBytes : null));
     public string StatusText => FormatHelper.FormatStatus(Item);
-    public double ProgressPercent => Item.Status == DownloadStatus.Completed ? 100.0 : Item.ProgressPercent;
+    public double ProgressPercent => FormatHelper.DisplayProgressPercent(Item, 99.9);
     public bool IsProgressVisible => Item.Status is DownloadStatus.Connecting or DownloadStatus.Downloading or DownloadStatus.Merging;
     public bool IsActiveDownloading => Item.Status == DownloadStatus.Downloading;
     public bool IsIndeterminate => Item.Status is DownloadStatus.Connecting or DownloadStatus.Merging || (Item.Status == DownloadStatus.Downloading && Item.TotalBytes is null or <= 0);

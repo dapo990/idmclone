@@ -152,7 +152,7 @@ public sealed class HlsDownloader
                         seg.Status = SegmentStatus.Paused;
                         throw;
                     }
-                    catch (Exception ex) when (attempt < maxRetries)
+                    catch (Exception ex)
                     {
                         if (bytesThisAttempt > 0)
                         {
@@ -161,6 +161,13 @@ public sealed class HlsDownloader
                         }
                         seg.RetryCount = attempt + 1;
                         seg.LastError = ex.Message;
+
+                        if (attempt >= maxRetries)
+                        {
+                            seg.Status = SegmentStatus.Error;
+                            throw;
+                        }
+
                         await Task.Delay(500 * (attempt + 1), ct).ConfigureAwait(false);
                     }
                 }

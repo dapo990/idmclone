@@ -1,7 +1,7 @@
 # IDM Clone — Change Notes & Quick-Resume Snapshot
 
 ## Quick-Resume Snapshot
-- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.11** Complete & Live-Verified (`dist/`, 62/62 tests, Hardened HLS muxing/retry, fixed `CancellationTokenSource` leak in `DownloadManager`, cleaned up orphan `.idm_merging` files on merge failure, prevented misleading `100.0%` display before final bytes finish, and added 0-byte / chunked / 16-connection stress tests). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` + tự động commit/push Git & GitHub Release mỗi khi có thay đổi code**.)*
+- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.12** Complete & Live-Verified (`dist/`, 62/62 tests, Synced `OverallProgressBar.Value` and main grid `ProgressPercent` with `DisplayProgressPercent`, and marked `SegmentStatus.Error` on final HLS segment retry failure). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` + tự động commit/push Git & GitHub Release mỗi khi có thay đổi code**.)*
 - **Git Branch / Context**: Initial `master`/`main` repository in `d:\IDM clone`.
 - **Toolchain Note**:
   - **C# (.NET 8 — Active)**: `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe` (8.0.428). Persistence at `%LOCALAPPDATA%\IdmClone\idmclone.db`.
@@ -26,6 +26,11 @@
 ---
 
 ## Chronological Change Log
+
+### 2027-01-01 — C# Edition V2.0.12 (Progress Bar Sync & HLS Final Retry Error Status)
+- **Files Touched**:
+  - `src/IdmClone.App/Views/DownloadProgressWindow.xaml.cs`, `src/IdmClone.App/Models/DownloadRowViewModel.cs` — Synced `OverallProgressBar.Value` (`99.99` cap) and main list `ProgressPercent` (`99.9` cap) with `FormatHelper.DisplayProgressPercent` so visual progress bars match displayed percentage text exactly.
+  - `src/IdmClone.Core/Engine/HlsDownloader.cs` — Explicitly marked `seg.Status = SegmentStatus.Error` (and updated `RetryCount`/`LastError` + rolled back partial attempt bytes) when the final retry attempt fails before rethrowing.
 
 ### 2027-01-01 — C# Edition V2.0.11 (Download Stress Audit, Minor Bug Fixes & Optimizations)
 - **Files Touched**:

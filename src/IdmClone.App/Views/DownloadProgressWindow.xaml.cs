@@ -301,7 +301,7 @@ public partial class DownloadProgressWindow : Window
             ? $"{FormatHelper.FormatBytes(item.DownloadedBytes)} ({FormatHelper.DisplayProgressPercent(item, 99.99):F2} %)"
             : FormatHelper.FormatBytes(item.DownloadedBytes);
 
-        OverallProgressBar.Value = item.Status == DownloadStatus.Completed ? 100 : item.ProgressPercent;
+        OverallProgressBar.Value = FormatHelper.DisplayProgressPercent(item, 99.99);
         OverallProgressBar.Text = null;
         OverallProgressBar.IsActive = isDownloading;
         OverallProgressBar.IsIndeterminate = isConnecting || isMerging || (isDownloading && item.TotalBytes is null or <= 0);
