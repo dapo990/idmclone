@@ -7,20 +7,35 @@ namespace IdmClone.Core.Engine;
 public sealed class MultiSegmentDownloader
 {
     private const long MinMultiSegmentSize = 262_144; // 256 KB
-    private const long MinSplitRemainingBytes = 524_288; // 512 KB
+    private const long MinSplitRemainingBytes = 131_072; // 128 KB
     private const int BufferSize = 65_536; // 64 KB
     private const int MaxRetriesPerSegment = 5;
+    private const int MaxTotalAttemptsPerSegment = 50;
+    private static readonly TimeSpan DefaultSegmentReadTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan DefaultRequestHeadersTimeout = TimeSpan.FromSeconds(25);
 
     private readonly HttpClient _httpClient;
     private readonly string _tempRootDirectory;
+    private readonly TimeSpan _segmentReadTimeout;
+    private readonly TimeSpan _requestHeadersTimeout;
 
-    public MultiSegmentDownloader(HttpClient? httpClient = null, string? tempRootDirectory = null)
+    public MultiSegmentDownloader(
+        HttpClient? httpClient = null,
+        string? tempRootDirectory = null,
+        TimeSpan? segmentReadTimeout = null,
+        TimeSpan? requestHeadersTimeout = null)
     {
         _httpClient = httpClient ?? HttpMetadataProber.CreateDefaultHttpClient();
         _tempRootDirectory = tempRootDirectory ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "IdmClone",
             "Temp");
+        _segmentReadTimeout = segmentReadTimeout is { } srt && srt > TimeSpan.Zero
+            ? srt
+            : DefaultSegmentReadTimeout;
+        _requestHeadersTimeout = requestHeadersTimeout is { } rht && rht > TimeSpan.Zero
+            ? rht
+            : DefaultRequestHeadersTimeout;
     }
 
     public async Task DownloadAsync(
@@ -56,7 +71,7 @@ public sealed class MultiSegmentDownloader
 
         string effectiveUrl = string.IsNullOrWhiteSpace(item.FinalUrl) ? item.Url : item.FinalUrl;
         int maxConns = Math.Clamp(item.MaxConnections, 1, 16);
-        var segmentLock = new object();
+        object segmentLock = item.Segments;
         int nextSegmentIndex;
 
         lock (segmentLock)
@@ -301,10 +316,12 @@ public sealed class MultiSegmentDownloader
         CancellationToken ct)
     {
         var buffer = new byte[BufferSize];
+        int consecutiveFailures = 0;
 
-        for (int attempt = 0; attempt <= MaxRetriesPerSegment; attempt++)
+        for (int totalAttempt = 0; totalAttempt < MaxTotalAttemptsPerSegment; totalAttempt++)
         {
             ct.ThrowIfCancellationRequested();
+            long bytesReceivedThisAttempt = 0;
 
             try
             {
@@ -330,133 +347,176 @@ public sealed class MultiSegmentDownloader
                     req.Headers.Range = new RangeHeaderValue(startOffset, endByte);
                 }
 
-                using var resp = await _httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-                if (!resp.IsSuccessStatusCode)
+                // On retry after a stall or premature EOF, force a fresh TCP connection instead of reusing a stale pooled socket.
+                if (totalAttempt > 0)
                 {
-                    int code = (int)resp.StatusCode;
-                    if (code >= 400 && code < 500 && code != 408 && code != 429)
+                    req.Headers.ConnectionClose = true;
+                }
+
+                using var reqCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                reqCts.CancelAfter(_requestHeadersTimeout);
+
+                HttpResponseMessage resp;
+                try
+                {
+                    resp = await _httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, reqCts.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    throw new TimeoutException($"Segment {seg.Index} timed out waiting for response headers ({(int)_requestHeadersTimeout.TotalSeconds}s).");
+                }
+
+                using (resp)
+                {
+                    if (!resp.IsSuccessStatusCode)
                     {
-                        throw new HttpRequestException($"HTTP {code} ({resp.ReasonPhrase})", null, resp.StatusCode);
+                        int code = (int)resp.StatusCode;
+                        if (code >= 400 && code < 500 && code != 408 && code != 429)
+                        {
+                            throw new HttpRequestException($"HTTP {code} ({resp.ReasonPhrase})", null, resp.StatusCode);
+                        }
+                        throw new HttpRequestException($"Transient HTTP {code} ({resp.ReasonPhrase})", null, resp.StatusCode);
                     }
-                    throw new HttpRequestException($"Transient HTTP {code} ({resp.ReasonPhrase})", null, resp.StatusCode);
-                }
 
-                // If server ignored Range and returned 200 OK for a multi-segment probe, handle cleanly
-                if (item.SupportsRange && resp.StatusCode == System.Net.HttpStatusCode.OK && startOffset > 0)
-                {
-                    throw new IOException("Server returned 200 OK instead of 206 Partial Content for range request.");
-                }
+                    // If server ignored Range and returned 200 OK for a multi-segment probe, handle cleanly
+                    if (item.SupportsRange && resp.StatusCode == System.Net.HttpStatusCode.OK && startOffset > 0)
+                    {
+                        throw new IOException("Server returned 200 OK instead of 206 Partial Content for range request.");
+                    }
 
-                await using var netStream = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-                await using var fileStream = new FileStream(
-                    seg.TempFilePath,
-                    FileMode.OpenOrCreate,
-                    FileAccess.Write,
-                    FileShare.Read,
-                    BufferSize,
-                    FileOptions.Asynchronous);
+                    await using var netStream = await resp.Content.ReadAsStreamAsync(reqCts.Token).ConfigureAwait(false);
+                    await using var fileStream = new FileStream(
+                        seg.TempFilePath,
+                        FileMode.OpenOrCreate,
+                        FileAccess.Write,
+                        FileShare.Read,
+                        BufferSize,
+                        FileOptions.Asynchronous);
 
-                long seekPos;
-                lock (segmentLock)
-                {
-                    seekPos = seg.DownloadedBytes;
-                    seg.Status = SegmentStatus.Receiving;
-                }
-                fileStream.Seek(seekPos, SeekOrigin.Begin);
-
-                while (!ct.IsCancellationRequested)
-                {
-                    int bytesToRead = buffer.Length;
-                    bool alreadyDone = false;
+                    long seekPos;
                     lock (segmentLock)
                     {
-                        if (seg.EndByte >= seg.StartByte)
+                        seekPos = seg.DownloadedBytes;
+                        seg.Status = SegmentStatus.Receiving;
+                    }
+                    fileStream.Seek(seekPos, SeekOrigin.Begin);
+
+                    while (!ct.IsCancellationRequested)
+                    {
+                        int bytesToRead = buffer.Length;
+                        bool alreadyDone = false;
+                        lock (segmentLock)
                         {
-                            long remaining = seg.RemainingBytes;
-                            if (remaining <= 0)
+                            if (seg.EndByte >= seg.StartByte)
                             {
-                                seg.Status = SegmentStatus.Completed;
-                                seg.CurrentSpeedBytesPerSec = 0;
-                                alreadyDone = true;
+                                long remaining = seg.RemainingBytes;
+                                if (remaining <= 0)
+                                {
+                                    seg.Status = SegmentStatus.Completed;
+                                    seg.CurrentSpeedBytesPerSec = 0;
+                                    alreadyDone = true;
+                                }
+                                else
+                                {
+                                    bytesToRead = (int)Math.Min(buffer.Length, remaining);
+                                }
+                            }
+                        }
+
+                        if (alreadyDone)
+                        {
+                            await fileStream.FlushAsync(ct).ConfigureAwait(false);
+                            return;
+                        }
+
+                        int read;
+                        using (var readCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+                        {
+                            readCts.CancelAfter(_segmentReadTimeout);
+                            try
+                            {
+                                read = await netStream.ReadAsync(buffer.AsMemory(0, bytesToRead), readCts.Token).ConfigureAwait(false);
+                            }
+                            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                            {
+                                throw new TimeoutException($"Segment {seg.Index} stalled (no data received for {_segmentReadTimeout.TotalSeconds:F0}s).");
+                            }
+                        }
+
+                        if (read == 0)
+                        {
+                            break;
+                        }
+
+                        bytesReceivedThisAttempt += read;
+
+                        if (itemThrottler != null)
+                            await itemThrottler.ThrottleAsync(read, ct).ConfigureAwait(false);
+                        if (globalThrottler != null)
+                            await globalThrottler.ThrottleAsync(read, ct).ConfigureAwait(false);
+
+                        int bytesToWrite;
+                        lock (segmentLock)
+                        {
+                            if (seg.EndByte >= seg.StartByte)
+                            {
+                                long remaining = seg.RemainingBytes;
+                                if (remaining <= 0)
+                                {
+                                    seg.Status = SegmentStatus.Completed;
+                                    seg.CurrentSpeedBytesPerSec = 0;
+                                    break;
+                                }
+                                bytesToWrite = (int)Math.Min(read, remaining);
                             }
                             else
                             {
-                                bytesToRead = (int)Math.Min(buffer.Length, remaining);
+                                bytesToWrite = read;
                             }
                         }
-                    }
 
-                    if (alreadyDone)
-                    {
-                        await fileStream.FlushAsync(ct).ConfigureAwait(false);
-                        return;
-                    }
-
-                    int read = await netStream.ReadAsync(buffer.AsMemory(0, bytesToRead), ct).ConfigureAwait(false);
-                    if (read == 0)
-                    {
-                        break;
-                    }
-
-                    if (itemThrottler != null)
-                        await itemThrottler.ThrottleAsync(read, ct).ConfigureAwait(false);
-                    if (globalThrottler != null)
-                        await globalThrottler.ThrottleAsync(read, ct).ConfigureAwait(false);
-
-                    int bytesToWrite;
-                    lock (segmentLock)
-                    {
-                        if (seg.EndByte >= seg.StartByte)
+                        if (bytesToWrite > 0)
                         {
-                            long remaining = seg.RemainingBytes;
-                            if (remaining <= 0)
+                            await fileStream.WriteAsync(buffer.AsMemory(0, bytesToWrite), ct).ConfigureAwait(false);
+                        }
+
+                        bool segmentCompleted = false;
+                        lock (segmentLock)
+                        {
+                            if (bytesToWrite > 0)
+                            {
+                                seg.DownloadedBytes += bytesToWrite;
+                            }
+
+                            if (seg.EndByte >= seg.StartByte && seg.DownloadedBytes >= seg.TotalBytes)
                             {
                                 seg.Status = SegmentStatus.Completed;
                                 seg.CurrentSpeedBytesPerSec = 0;
-                                break;
+                                segmentCompleted = true;
                             }
-                            bytesToWrite = (int)Math.Min(read, remaining);
                         }
-                        else
-                        {
-                            bytesToWrite = read;
-                        }
-                    }
 
-                    if (bytesToWrite > 0)
-                    {
-                        await fileStream.WriteAsync(buffer.AsMemory(0, bytesToWrite), ct).ConfigureAwait(false);
-                        lock (segmentLock)
+                        if (segmentCompleted)
                         {
-                            seg.DownloadedBytes += bytesToWrite;
-                        }
-                    }
-
-                    lock (segmentLock)
-                    {
-                        if (seg.EndByte >= seg.StartByte && seg.DownloadedBytes >= seg.TotalBytes)
-                        {
-                            seg.Status = SegmentStatus.Completed;
-                            seg.CurrentSpeedBytesPerSec = 0;
                             break;
                         }
                     }
-                }
 
-                await fileStream.FlushAsync(ct).ConfigureAwait(false);
+                    await fileStream.FlushAsync(ct).ConfigureAwait(false);
 
-                lock (segmentLock)
-                {
-                    if (seg.EndByte < 0 || seg.DownloadedBytes >= seg.TotalBytes)
+                    lock (segmentLock)
                     {
-                        seg.Status = SegmentStatus.Completed;
-                        seg.CurrentSpeedBytesPerSec = 0;
-                        return;
+                        if (seg.EndByte < 0 || seg.DownloadedBytes >= seg.TotalBytes)
+                        {
+                            seg.Status = SegmentStatus.Completed;
+                            seg.CurrentSpeedBytesPerSec = 0;
+                            return;
+                        }
                     }
-                }
 
-                // Stream ended prematurely before EndByte; retry if attempts remain
-                throw new IOException($"Segment {seg.Index} ended prematurely ({seg.DownloadedBytes}/{seg.TotalBytes}).");
+                    // Stream ended prematurely before EndByte; retry if attempts remain
+                    throw new IOException($"Segment {seg.Index} ended prematurely ({seg.DownloadedBytes}/{seg.TotalBytes}).");
+                }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -464,10 +524,28 @@ public sealed class MultiSegmentDownloader
             }
             catch (Exception ex)
             {
+                // If this attempt made forward progress before stalling or closing early, don't burn through the failure budget.
+                if (bytesReceivedThisAttempt > 0)
+                {
+                    consecutiveFailures = 0;
+                }
+                else
+                {
+                    consecutiveFailures++;
+                }
+
                 lock (segmentLock)
                 {
-                    seg.RetryCount = attempt + 1;
+                    if (seg.EndByte >= seg.StartByte && seg.DownloadedBytes >= seg.TotalBytes)
+                    {
+                        seg.Status = SegmentStatus.Completed;
+                        seg.CurrentSpeedBytesPerSec = 0;
+                        return;
+                    }
+
+                    seg.RetryCount = totalAttempt + 1;
                     seg.LastError = ex.Message;
+                    seg.CurrentSpeedBytesPerSec = 0;
                 }
 
                 bool isNonTransientClientError = ex is HttpRequestException hre &&
@@ -475,7 +553,7 @@ public sealed class MultiSegmentDownloader
                     (int)sc >= 400 && (int)sc < 500 &&
                     (int)sc != 408 && (int)sc != 429;
 
-                if (isNonTransientClientError || attempt >= MaxRetriesPerSegment)
+                if (isNonTransientClientError || consecutiveFailures > MaxRetriesPerSegment || totalAttempt >= MaxTotalAttemptsPerSegment - 1)
                 {
                     lock (segmentLock)
                     {
@@ -485,7 +563,8 @@ public sealed class MultiSegmentDownloader
                     throw;
                 }
 
-                int delayMs = (int)(500 * Math.Pow(2, attempt));
+                int backoffExponent = Math.Min(Math.Max(0, consecutiveFailures - 1), 4);
+                int delayMs = bytesReceivedThisAttempt > 0 ? 250 : (int)(500 * Math.Pow(2, backoffExponent));
                 await Task.Delay(delayMs, ct).ConfigureAwait(false);
             }
         }

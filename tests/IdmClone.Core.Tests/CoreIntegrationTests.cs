@@ -493,4 +493,70 @@ public sealed class CoreIntegrationTests : IDisposable
         Assert.True(third.OpenFolderOnComplete);
         Assert.True(third.OpenFileOnComplete);
     }
+
+    [Fact]
+    public async Task StalledTailSegment_AutoRecoversAndMatchesSha256()
+    {
+        // Reproduces the 100%-stuck bug where 1 segment stalls near the end in Receiving state
+        using var server = new TestHttpServer(2 * 1024 * 1024)
+        {
+            StallLastRangeNearEndOnce = true
+        };
+
+        var saveDir = Path.Combine(_workDir, "dl_stall");
+        var tempDir = Path.Combine(_workDir, "tmp_stall");
+
+        var item = new DownloadItem
+        {
+            Url = $"{server.BaseUrl}/stalled.bin",
+            FinalUrl = $"{server.BaseUrl}/stalled.bin",
+            FileName = "stalled.bin",
+            SaveDirectory = saveDir,
+            TotalBytes = server.Payload.Length,
+            SupportsRange = true,
+            MaxConnections = 4
+        };
+
+        var downloader = new MultiSegmentDownloader(
+            tempRootDirectory: tempDir,
+            segmentReadTimeout: TimeSpan.FromMilliseconds(400));
+
+        await downloader.DownloadAsync(item, null, null, null, CancellationToken.None)
+            .WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(DownloadStatus.Completed, item.Status);
+        Assert.All(item.Segments, s => Assert.Equal(SegmentStatus.Completed, s.Status));
+        Assert.Contains(item.Segments, s => s.RetryCount >= 1);
+        Assert.Equal(server.ExpectedSha256, ComputeFileSha256(item.FullPath));
+    }
+
+    [Fact]
+    public async Task PrematureStreamEof_ResumesRangeAndMatchesSha256()
+    {
+        using var server = new TestHttpServer(2 * 1024 * 1024)
+        {
+            TruncateFirstRangeOnce = true
+        };
+
+        var saveDir = Path.Combine(_workDir, "dl_trunc");
+        var tempDir = Path.Combine(_workDir, "tmp_trunc");
+
+        var item = new DownloadItem
+        {
+            Url = $"{server.BaseUrl}/truncated.bin",
+            FinalUrl = $"{server.BaseUrl}/truncated.bin",
+            FileName = "truncated.bin",
+            SaveDirectory = saveDir,
+            TotalBytes = server.Payload.Length,
+            SupportsRange = true,
+            MaxConnections = 4
+        };
+
+        var downloader = new MultiSegmentDownloader(tempRootDirectory: tempDir);
+        await downloader.DownloadAsync(item, null, null, null, CancellationToken.None)
+            .WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(DownloadStatus.Completed, item.Status);
+        Assert.Equal(server.ExpectedSha256, ComputeFileSha256(item.FullPath));
+    }
 }

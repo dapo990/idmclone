@@ -1,7 +1,7 @@
 # IDM Clone — Change Notes & Quick-Resume Snapshot
 
 ## Quick-Resume Snapshot
-- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.9** Complete & Live-Verified (`dist/`, 57/57 tests, Lightweight Patch Updates for BOTH Setup (`-setup-patch.zip`) and Portable (`-portable.binpatch` binary delta with SHA-256 verification + automatic full-EXE fallback)). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, và **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` mỗi khi có thay đổi code**.)*
+- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.10** Complete & Live-Verified (`dist/`, 59/59 tests, Fixed stalled tail-end segment hang at ~100% with per-read stall timeout, fresh-socket retries, `SocketsHttpHandler`, unified `item.Segments` lock, and 128 KB dynamic tail splitting). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, và **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` mỗi khi có thay đổi code**.)*
 - **Git Branch / Context**: Initial `master`/`main` repository in `d:\IDM clone`.
 - **Toolchain Note**:
   - **C# (.NET 8 — Active)**: `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe` (8.0.428). Persistence at `%LOCALAPPDATA%\IdmClone\idmclone.db`.
@@ -26,6 +26,13 @@
 ---
 
 ## Chronological Change Log
+
+### 2027-01-01 — C# Edition V2.0.10 (Fix Stalled Segment Hang at ~100% / "Receiving Data")
+- **Root Cause**: `HttpClient.Timeout` only applies until response headers arrive when using `HttpCompletionOption.ResponseHeadersRead`; `netStream.ReadAsync(...)` had no read timeout, so a stalled/half-open TCP stream near the end of a file stayed stuck forever in `SegmentStatus.Receiving` until manually paused and resumed.
+- **Files Touched**:
+  - `src/IdmClone.Core/Engine/MultiSegmentDownloader.cs` — Added per-read stall timeout (15s default) and per-request headers timeout (25s) via linked `CancellationTokenSource`, forced fresh TCP connections (`Connection: close`) on retries, reset consecutive failure counter when forward progress was made, lowered `MinSplitRemainingBytes` from 512 KB to 128 KB, unified lock object onto `item.Segments`, and made `DownloadedBytes` + `Completed` status transition atomic.
+  - `src/IdmClone.Core/Engine/HttpMetadataProber.cs` — Switched `CreateDefaultHttpClient()` from `HttpClientHandler` to `SocketsHttpHandler` with `ConnectTimeout`, `PooledConnectionIdleTimeout`, `PooledConnectionLifetime`, `MaxConnectionsPerServer = 32`, and active-request keep-alive pings.
+  - `tests/IdmClone.Core.Tests/TestHttpServer.cs`, `tests/IdmClone.Core.Tests/CoreIntegrationTests.cs` — Added `StalledTailSegment_AutoRecoversAndMatchesSha256` and `PrematureStreamEof_ResumesRangeAndMatchesSha256` integration tests (59/59 tests pass).
 
 ### 2027-01-01 — C# Edition V2.0.9 (Lightweight Patch Updates for Both Setup & Portable Editions)
 - **Files Touched**:

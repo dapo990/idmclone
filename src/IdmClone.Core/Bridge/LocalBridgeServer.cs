@@ -110,7 +110,7 @@ public sealed class LocalBridgeServer : IDisposable
             if (string.Equals(req.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(path, "/health", StringComparison.OrdinalIgnoreCase))
             {
-                await WriteJsonAsync(resp, 200, new { ok = true, version = "2.0.9", port = _port }).ConfigureAwait(false);
+                await WriteJsonAsync(resp, 200, new { ok = true, version = "2.0.10", port = _port }).ConfigureAwait(false);
                 return;
             }
 

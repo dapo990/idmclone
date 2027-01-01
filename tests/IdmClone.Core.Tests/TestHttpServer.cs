@@ -18,6 +18,11 @@ internal sealed class TestHttpServer : IDisposable
     public bool SupportRanges { get; set; } = true;
     public int DelayFirstRangeChunkMs { get; set; }
     public int PerChunkDelayMs { get; set; }
+    public bool StallLastRangeNearEndOnce { get; set; }
+    public bool TruncateFirstRangeOnce { get; set; }
+
+    private int _stalledOnce;
+    private int _truncatedOnce;
 
     public TestHttpServer(int sizeBytes)
     {
@@ -91,6 +96,28 @@ internal sealed class TestHttpServer : IDisposable
                 resp.StatusCode = 206;
                 resp.Headers["Content-Range"] = $"bytes {start}-{end}/{Payload.Length}";
                 resp.ContentLength64 = len;
+
+                if (StallLastRangeNearEndOnce && end == Payload.Length - 1 && len > 8192 &&
+                    Interlocked.CompareExchange(ref _stalledOnce, 1, 0) == 0)
+                {
+                    // Write almost all bytes of the last segment, then stall indefinitely without closing TCP
+                    int almostAll = (int)len - 4096;
+                    await WriteChunkedAsync(resp.OutputStream, (int)start, almostAll, 0).ConfigureAwait(false);
+                    await resp.OutputStream.FlushAsync(_cts.Token).ConfigureAwait(false);
+                    await Task.Delay(TimeSpan.FromSeconds(30), _cts.Token).ConfigureAwait(false);
+                    resp.Abort();
+                    return;
+                }
+
+                if (TruncateFirstRangeOnce && start == 0 && len > 65_536 &&
+                    Interlocked.CompareExchange(ref _truncatedOnce, 1, 0) == 0)
+                {
+                    // Write half of the requested range, then abruptly abort the connection
+                    await WriteChunkedAsync(resp.OutputStream, (int)start, (int)(len / 2), 0).ConfigureAwait(false);
+                    await resp.OutputStream.FlushAsync(_cts.Token).ConfigureAwait(false);
+                    resp.Abort();
+                    return;
+                }
 
                 await WriteChunkedAsync(resp.OutputStream, (int)start, (int)len, start == 0 ? DelayFirstRangeChunkMs : PerChunkDelayMs).ConfigureAwait(false);
                 resp.Close();
