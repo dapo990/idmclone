@@ -6,6 +6,7 @@ public static class StartupManager
 {
     public const string DefaultValueName = "IdmClone";
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string StartupApprovedRunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 
     public static bool IsEnabled(string valueName = DefaultValueName)
     {
@@ -15,7 +16,14 @@ public static class StartupManager
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
-            return key?.GetValue(valueName) is string val && !string.IsNullOrWhiteSpace(val);
+            if (key?.GetValue(valueName) is not string val || string.IsNullOrWhiteSpace(val))
+                return false;
+
+            using var approvedKey = Registry.CurrentUser.OpenSubKey(StartupApprovedRunKeyPath, writable: false);
+            if (approvedKey?.GetValue(valueName) is byte[] bytes && bytes.Length > 0 && (bytes[0] & 0x01) == 0x01)
+                return false;
+
+            return true;
         }
         catch
         {
@@ -46,6 +54,7 @@ public static class StartupManager
             }
 
             key.SetValue(valueName, $"\"{resolvedExe}\" --minimized");
+            SetStartupApprovedEnabled(valueName);
 
             // Ensure user-level DOTNET_ROOT is set if .NET 8 SDK/runtime is installed user-locally
             string localDotnet = Path.Combine(
@@ -61,6 +70,32 @@ public static class StartupManager
         else
         {
             key.DeleteValue(valueName, throwOnMissingValue: false);
+            try
+            {
+                using var approvedKey = Registry.CurrentUser.OpenSubKey(StartupApprovedRunKeyPath, writable: true);
+                approvedKey?.DeleteValue(valueName, throwOnMissingValue: false);
+            }
+            catch
+            {
+            }
+        }
+    }
+
+    private static void SetStartupApprovedEnabled(string valueName)
+    {
+        try
+        {
+            using var approvedKey = Registry.CurrentUser.CreateSubKey(StartupApprovedRunKeyPath);
+            if (approvedKey == null)
+                return;
+
+            byte[] enabledState = new byte[12];
+            enabledState[0] = 0x02;
+            approvedKey.SetValue(valueName, enabledState, RegistryValueKind.Binary);
+        }
+        catch
+        {
+            // Ignore registry approval errors to avoid blocking startup toggle
         }
     }
 }
