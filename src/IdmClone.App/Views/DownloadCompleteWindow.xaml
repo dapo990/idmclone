@@ -5,7 +5,7 @@
         Width="480" MinWidth="430"
         SizeToContent="Height"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="CanResizeWithGrip"
+        ResizeMode="NoResize"
         Background="{DynamicResource WindowBgBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}">
     <Grid Margin="12">
@@ -43,7 +43,8 @@
                     Click="OpenBtn_Click" Style="{StaticResource PrimaryButtonStyle}"/>
             <Button Content="{DynamicResource Loc_Done_OpenFolder}" MinWidth="105" Height="25" Margin="0,0,6,0"
                     Click="OpenFolderBtn_Click"/>
-            <Button Content="{DynamicResource Loc_Btn_Close}" MinWidth="80" Height="25" IsDefault="True" IsCancel="True"/>
+            <Button x:Name="CloseBtn" Content="{DynamicResource Loc_Btn_Close}" MinWidth="80" Height="25"
+                    Click="CloseBtn_Click" IsDefault="True" IsCancel="True"/>
         </StackPanel>
     </Grid>
 </Window>

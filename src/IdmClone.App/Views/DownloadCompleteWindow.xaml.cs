@@ -45,4 +45,6 @@ public partial class DownloadCompleteWindow : Window
         }
         Close();
     }
+
+    private void CloseBtn_Click(object sender, RoutedEventArgs e) => Close();
 }

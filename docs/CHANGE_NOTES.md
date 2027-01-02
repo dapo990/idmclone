@@ -1,7 +1,7 @@
 # IDM Clone — Change Notes & Quick-Resume Snapshot
 
 ## Quick-Resume Snapshot
-- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.15** Complete & Live-Verified (`dist/`, 77/77 tests, fixed Vietnamese/Unicode filename mojibake for Google Drive raw UTF-8 headers, RFC 5987/2047, NFC normalization, and UTF-8 `/capture` bridge). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` + tự động commit/push Git & GitHub Release mỗi khi có thay đổi code**.)*
+- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.16** Complete & Live-Verified (`dist/`, 77/77 tests, fixed `DownloadCompleteWindow` Close button on modeless `Show()` and disabled Maximize via `ResizeMode="NoResize"`). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` + tự động commit/push Git & GitHub Release mỗi khi có thay đổi code**.)*
 - **Git Branch / Context**: Initial `master`/`main` repository in `d:\IDM clone`.
 - **Toolchain Note**:
   - **C# (.NET 8 — Active)**: `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe` (8.0.428). Persistence at `%LOCALAPPDATA%\IdmClone\idmclone.db`.
@@ -26,6 +26,15 @@
 ---
 
 ## Chronological Change Log
+
+### 2027-01-03 — C# Edition V2.0.16 (Fix DownloadCompleteWindow Close Button & Disable Maximize)
+- **Files Touched**:
+  - `src/IdmClone.App/Views/DownloadCompleteWindow.xaml`, `src/IdmClone.App/Views/DownloadCompleteWindow.xaml.cs` — Changed `ResizeMode="CanResizeWithGrip"` to `ResizeMode="NoResize"` to disable Maximize/resize, added `x:Name="CloseBtn"` and `Click="CloseBtn_Click"` (`=> Close()`) while keeping `IsDefault="True" IsCancel="True"`.
+  - `src/IdmClone.App/IdmClone.App.csproj`, `src/IdmClone.Core/Bridge/LocalBridgeServer.cs`, `src/IdmClone.App/Localization/Strings.{vi,en}.xaml`, `extension/manifest.json` — Bumped version to **`2.0.16`**.
+- **Why / Root Cause**: `MainWindow.xaml.cs` opens `DownloadCompleteWindow` modelessly with `dlg.Show()`, where WPF's `IsCancel="True"` does not close the window on button click without a `Click` handler; `ResizeMode="CanResizeWithGrip"` also allowed maximizing the popup.
+- **Verification**:
+  - `scripts/build-release.ps1`: **77/77** Release tests passed (`0 warnings`), built `IdmClone-v2.0.16-win-x64-portable.exe` (`69.5 MB`), `IdmClone-v2.0.16-win-x64-setup.exe` (`49.55 MB`), `IdmClone-v2.0.16-win-x64-setup-patch.zip` (`0.35 MB`), and `IdmClone-v2.0.15-to-v2.0.16-win-x64-portable.binpatch` (`0.2 MB`); auto-updated `HKCU\...\Run\IdmClone` to `v2.0.16`.
+  - Live UIAutomation E2E (`IdmClone-v2.0.16-win-x64-portable.exe`, `$env:DOTNET_ROOT=""`): `BEFORE_COUNT=2` (`Download complete`, `Handle=1117550`), `POPUP_CAN_MAXIMIZE=False`, `CLOSE_BTN_NAME='Close' ENABLED=True`, invoked `CloseBtn` -> `AFTER_COUNT=1` (MainWindow only), `AFTER_CLOSEBTN_COUNT=0`; `idmclone.db` restored cleanly.
 
 ### 2027-01-03 — C# Edition V2.0.15 (Fix Vietnamese / Unicode Filename Mojibake)
 - **Files Touched**:

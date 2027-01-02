@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- App & MainWindow -->
-    <sys:String x:Key="Loc_AppTitle">IDM Clone v2.0.15 - Internet Download Manager</sys:String>
+    <sys:String x:Key="Loc_AppTitle">IDM Clone v2.0.16 - Internet Download Manager</sys:String>
     <sys:String x:Key="Loc_Menu_Tasks">_Tasks</sys:String>
     <sys:String x:Key="Loc_Menu_AddNew">Add _New Download...</sys:String>
     <sys:String x:Key="Loc_Menu_Exit">_Exit</sys:String>
@@ -269,7 +269,7 @@
 
     <sys:String x:Key="Loc_Msg_ConfirmDeleteFile">Delete {0} selected item(s) AND their downloaded files from disk?</sys:String>
     <sys:String x:Key="Loc_Msg_ConfirmTitle">Confirm Delete</sys:String>
-    <sys:String x:Key="Loc_Msg_About">IDM Clone v2.0.15&#x0a;Multi-segment HTTP/HLS Download Manager with Chrome &amp; Edge Integration.&#x0a;Built with .NET 8 WPF.</sys:String>
+    <sys:String x:Key="Loc_Msg_About">IDM Clone v2.0.16&#x0a;Multi-segment HTTP/HLS Download Manager with Chrome &amp; Edge Integration.&#x0a;Built with .NET 8 WPF.</sys:String>
 
     <!-- Updater (GitHub Releases) -->
     <sys:String x:Key="Loc_Menu_CheckUpdate">Check for _Updates...</sys:String>
