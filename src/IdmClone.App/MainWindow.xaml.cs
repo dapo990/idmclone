@@ -649,11 +649,12 @@ public partial class MainWindow : Window
 
     private async void ShowDownloadInfoDialog(CaptureRequest capture)
     {
-        var infoDlg = new DownloadInfoWindow(_manager, capture);
+        var infoDlg = new DownloadInfoWindow(_manager, capture)
+        {
+            Topmost = true
+        };
         if (IsVisible)
             infoDlg.Owner = this;
-        else
-            infoDlg.Topmost = true;
 
         if (infoDlg.ShowDialog() == true)
         {

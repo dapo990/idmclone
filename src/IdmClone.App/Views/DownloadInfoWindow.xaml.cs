@@ -67,7 +67,12 @@ public partial class DownloadInfoWindow : Window
 
         SaveAsBox.TextChanged += (_, _) => _userEditedSavePath = true;
 
-        Loaded += async (_, _) => await RunProbeAsync();
+        Loaded += async (_, _) =>
+        {
+            Topmost = true;
+            Activate();
+            await RunProbeAsync();
+        };
     }
 
     private void CategoryCombo_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)

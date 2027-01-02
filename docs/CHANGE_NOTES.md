@@ -1,7 +1,7 @@
 # IDM Clone — Change Notes & Quick-Resume Snapshot
 
 ## Quick-Resume Snapshot
-- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.16** Complete & Live-Verified (`dist/`, 77/77 tests, fixed `DownloadCompleteWindow` Close button on modeless `Show()` and disabled Maximize via `ResizeMode="NoResize"`). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` + tự động commit/push Git & GitHub Release mỗi khi có thay đổi code**.)*
+- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.17** Complete & Live-Verified (`dist/`, 77/77 tests, disabled Maximize and enforced always-on-top on `DownloadInfoWindow` for captured links in both visible and tray modes). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` + tự động commit/push Git & GitHub Release mỗi khi có thay đổi code**.)*
 - **Git Branch / Context**: Initial `master`/`main` repository in `d:\IDM clone`.
 - **Toolchain Note**:
   - **C# (.NET 8 — Active)**: `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe` (8.0.428). Persistence at `%LOCALAPPDATA%\IdmClone\idmclone.db`.
@@ -26,6 +26,16 @@
 ---
 
 ## Chronological Change Log
+
+### 2027-01-03 — C# Edition V2.0.17 (Disable Maximize & Always-on-Top for DownloadInfoWindow)
+- **Files Touched**:
+  - `src/IdmClone.App/Views/DownloadInfoWindow.xaml`, `src/IdmClone.App/Views/DownloadInfoWindow.xaml.cs` — Changed `ResizeMode="CanResizeWithGrip"` to `ResizeMode="NoResize"`, set `Topmost="True"`, added `x:Name="CancelBtn"`, and enforced `Topmost = true; Activate();` on `Loaded`.
+  - `src/IdmClone.App/MainWindow.xaml.cs` — Always initialized `DownloadInfoWindow.Topmost = true` in `ShowDownloadInfoDialog` (whether `MainWindow` is visible behind a browser or hidden in tray).
+  - `src/IdmClone.App/IdmClone.App.csproj`, `src/IdmClone.Core/Bridge/LocalBridgeServer.cs`, `src/IdmClone.App/Localization/Strings.{vi,en}.xaml`, `extension/manifest.json` — Bumped version to **`2.0.17`**.
+- **Why / Root Cause**: `DownloadInfoWindow` used `ResizeMode="CanResizeWithGrip"` (allowing maximize/resize) and `ShowDownloadInfoDialog` only set `Topmost = true` when `!IsVisible`, causing captured link popups to open behind Chrome/Edge whenever `MainWindow` was open.
+- **Verification**:
+  - `scripts/build-release.ps1`: **77/77** Release tests passed (`0 warnings`), built `IdmClone-v2.0.17-win-x64-portable.exe` (`69.5 MB`), `IdmClone-v2.0.17-win-x64-setup.exe` (`49.56 MB`), `IdmClone-v2.0.17-win-x64-setup-patch.zip` (`0.35 MB`), and `IdmClone-v2.0.16-to-v2.0.17-win-x64-portable.binpatch` (`0.2 MB`); auto-updated `HKCU\...\Run\IdmClone` to `v2.0.17`.
+  - Live UIAutomation E2E (`IdmClone-v2.0.17-win-x64-portable.exe`, `$env:DOTNET_ROOT=""`): verified both `VISIBLE_OWNER` and `TRAY_HIDDEN` modes -> `POPUP_TITLE='Download File Info'`, `CAN_MAXIMIZE=False`, `IS_TOPMOST=True`, `AFTER_CANCELBTN_COUNT=0`; relaunched `v2.0.17 --minimized` (`PID 11692`).
 
 ### 2027-01-03 — C# Edition V2.0.16 (Fix DownloadCompleteWindow Close Button & Disable Maximize)
 - **Files Touched**:
