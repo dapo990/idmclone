@@ -1,7 +1,7 @@
 # IDM Clone — Change Notes & Quick-Resume Snapshot
 
 ## Quick-Resume Snapshot
-- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.14** Complete & Live-Verified (`dist/`, 70/70 tests, auto-sync Windows startup path on launch & release build, verify exe existence in `StartupManager.IsEnabled()`, respect Task Manager disable). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` + tự động commit/push Git & GitHub Release mỗi khi có thay đổi code**.)*
+- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.15** Complete & Live-Verified (`dist/`, 77/77 tests, fixed Vietnamese/Unicode filename mojibake for Google Drive raw UTF-8 headers, RFC 5987/2047, NFC normalization, and UTF-8 `/capture` bridge). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` + tự động commit/push Git & GitHub Release mỗi khi có thay đổi code**.)*
 - **Git Branch / Context**: Initial `master`/`main` repository in `d:\IDM clone`.
 - **Toolchain Note**:
   - **C# (.NET 8 — Active)**: `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe` (8.0.428). Persistence at `%LOCALAPPDATA%\IdmClone\idmclone.db`.
@@ -26,6 +26,18 @@
 ---
 
 ## Chronological Change Log
+
+### 2027-01-03 — C# Edition V2.0.15 (Fix Vietnamese / Unicode Filename Mojibake)
+- **Files Touched**:
+  - `src/IdmClone.Core/Engine/HttpMetadataProber.cs` — Upgraded `ExtractFileNameFromContentDisposition` to inspect `HttpContentHeaders` (structured + raw `Content-Disposition` fallback for `filename*=` and `filename=`); added `DecodeFileNameCandidate`, `DecodeRfc2047` (`B`/`Q` encoded-words), `TryFixLatin1Utf8Mojibake` (strict UTF-8 validation preserving genuine Latin-1), RFC 5987 charset-aware percent decoding, and `NormalizationForm.FormC` (NFC) normalization in `SanitizeFileName`.
+  - `src/IdmClone.Core/Bridge/LocalBridgeServer.cs` — Forced `Encoding.UTF8` when reading `/capture` request bodies even when `Content-Type: application/json` omits `; charset=utf-8`.
+  - `extension/background.js` — Explicitly sent `Content-Type: application/json; charset=utf-8` on HTTP bridge `/capture` requests.
+  - `tests/IdmClone.Core.Tests/FileNameDecodingTests.cs` — Added unit tests for real Google Drive Vietnamese/CJK mojibake, valid Unicode & genuine Latin-1 preservation, RFC 5987/2047, NFD→NFC normalization, raw-socket HTTP `ProbeAsync` test, and `LocalBridgeServer` UTF-8 `/capture` test.
+  - `src/IdmClone.App/IdmClone.App.csproj`, `src/IdmClone.Core/Bridge/LocalBridgeServer.cs`, `src/IdmClone.App/Localization/Strings.{vi,en}.xaml`, `extension/manifest.json` — Bumped version to **`2.0.15`**.
+- **Why / Root Cause**: Real rows in `%LOCALAPPDATA%\IdmClone\idmclone.db` from `drive.usercontent.google.com` showed Latin-1 mojibake (`Binh LÃ¢m ThiÃªn Háº¡_DefendP.zip` and `ã\x80\x90Tam Quá»\x91c Â· Binh LÃ¢m ThiÃªn Háº¡-Update T6-2026ã\x80\x91.zip`). .NET `SocketsHttpHandler` decodes HTTP response headers as ISO-8859-1, and `HttpMetadataProber` did not repair raw UTF-8 bytes, parse raw `filename*=`/`filename=`, decode RFC 2047, or normalize NFD→NFC; `LocalBridgeServer` also fell back to `HttpListenerRequest.ContentEncoding` when no charset was supplied.
+- **Verification**:
+  - `scripts/build-release.ps1`: **77/77** Release tests passed (`0 warnings`), built `IdmClone-v2.0.15-win-x64-portable.exe` (`69.5 MB`), `IdmClone-v2.0.15-win-x64-setup.exe` (`49.56 MB`), `IdmClone-v2.0.15-win-x64-setup-patch.zip` (`0.35 MB`), and `IdmClone-v2.0.14-to-v2.0.15-win-x64-portable.binpatch` (`0.2 MB`); auto-updated `HKCU\...\Run\IdmClone` to `v2.0.15`.
+  - Live E2E (`IdmClone-v2.0.15-win-x64-portable.exe --minimized`, `$env:DOTNET_ROOT=""`): raw-TCP server sent UTF-8 `Content-Disposition: attachment; filename="Binh Lâm Thiên Hạ_Test.zip"` + `/capture` without charset -> `UNICODE_FILE_EXISTS=True`, `SHA256_MATCH=True`, `ACTUAL_NAME=Binh Lâm Thiên Hạ_Test.zip`, `EXT_REPO_VERSION=2.0.15`, `EXT_LOCAL_VERSION=2.0.15`; user's `idmclone.db` restored cleanly.
 
 ### 2027-01-02 — C# Edition V2.0.14 (Auto-Sync Windows Startup Path & Verify Exe Existence)
 - **Files Touched**:

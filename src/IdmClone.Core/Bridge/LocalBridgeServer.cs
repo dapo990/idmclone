@@ -110,7 +110,7 @@ public sealed class LocalBridgeServer : IDisposable
             if (string.Equals(req.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(path, "/health", StringComparison.OrdinalIgnoreCase))
             {
-                await WriteJsonAsync(resp, 200, new { ok = true, version = "2.0.14", port = _port }).ConfigureAwait(false);
+                await WriteJsonAsync(resp, 200, new { ok = true, version = "2.0.15", port = _port }).ConfigureAwait(false);
                 return;
             }
 
@@ -124,7 +124,7 @@ public sealed class LocalBridgeServer : IDisposable
                     return;
                 }
 
-                using var reader = new StreamReader(req.InputStream, req.ContentEncoding ?? Encoding.UTF8);
+                using var reader = new StreamReader(req.InputStream, Encoding.UTF8);
                 string body = await reader.ReadToEndAsync().ConfigureAwait(false);
                 var capture = JsonSerializer.Deserialize<CaptureRequest>(body, JsonOpts);
 

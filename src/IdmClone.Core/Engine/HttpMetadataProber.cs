@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.RegularExpressions;
 using IdmClone.Core.Models;
 
@@ -99,7 +100,7 @@ public sealed class HttpMetadataProber
             if (headResp.IsSuccessStatusCode)
             {
                 contentType = headResp.Content.Headers.ContentType?.MediaType;
-                contentDispositionFileName = ExtractFileNameFromContentDisposition(headResp.Content.Headers.ContentDisposition);
+                contentDispositionFileName = ExtractFileNameFromContentDisposition(headResp.Content.Headers);
                 totalBytes = headResp.Content.Headers.ContentLength;
                 supportsRange = HasAcceptRangesBytes(headResp.Headers);
 
@@ -132,7 +133,7 @@ public sealed class HttpMetadataProber
                 if (getResp.IsSuccessStatusCode || getResp.StatusCode == HttpStatusCode.PartialContent)
                 {
                     contentType ??= getResp.Content.Headers.ContentType?.MediaType;
-                    contentDispositionFileName ??= ExtractFileNameFromContentDisposition(getResp.Content.Headers.ContentDisposition);
+                    contentDispositionFileName ??= ExtractFileNameFromContentDisposition(getResp.Content.Headers);
 
                     if (getResp.StatusCode == HttpStatusCode.PartialContent)
                     {
@@ -237,26 +238,255 @@ public sealed class HttpMetadataProber
         return false;
     }
 
-    private static string? ExtractFileNameFromContentDisposition(ContentDispositionHeaderValue? cd)
-    {
-        if (cd == null)
-            return null;
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+    private static readonly Regex Rfc5987ValueRegex = new(@"^([^']*)'[^']*'(.*)$", RegexOptions.Compiled);
+    private static readonly Regex RawFileNameStarRegex = new(@"filename\*\s*=\s*([^;\r\n]+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex RawFileNameRegex = new(@"(?:^|[;\s])filename\s*=\s*(""(?:[^""\\]|\\.)*""|[^;\r\n]+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex Rfc2047AdjacentSpaceRegex = new(@"(?<=\?=)\s+(?==\?)", RegexOptions.Compiled);
+    private static readonly Regex Rfc2047WordRegex = new(@"=\?([^?]+)\?([BbQq])\?([^?]*)\?=", RegexOptions.Compiled);
+    private static readonly Regex PercentEncodedRegex = new(@"%[0-9A-Fa-f]{2}", RegexOptions.Compiled);
 
-        var raw = cd.FileNameStar ?? cd.FileName;
+    private static string? ExtractFileNameFromContentDisposition(HttpContentHeaders contentHeaders)
+    {
+        var cd = contentHeaders.ContentDisposition;
+        string? raw = null;
+
+        if (!string.IsNullOrWhiteSpace(cd?.FileNameStar))
+        {
+            raw = cd.FileNameStar;
+        }
+        else if (contentHeaders.TryGetValues("Content-Disposition", out var rawValues))
+        {
+            foreach (var headerValue in rawValues)
+            {
+                var starMatch = RawFileNameStarRegex.Match(headerValue);
+                if (starMatch.Success)
+                {
+                    raw = starMatch.Groups[1].Value;
+                    break;
+                }
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(raw) && !string.IsNullOrWhiteSpace(cd?.FileName))
+        {
+            raw = cd.FileName;
+        }
+
+        if (string.IsNullOrWhiteSpace(raw) && contentHeaders.TryGetValues("Content-Disposition", out var fallbackValues))
+        {
+            foreach (var headerValue in fallbackValues)
+            {
+                var plainMatch = RawFileNameRegex.Match(headerValue);
+                if (plainMatch.Success)
+                {
+                    raw = plainMatch.Groups[1].Value;
+                    break;
+                }
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(raw))
             return null;
 
-        raw = raw.Trim().Trim('"');
+        string decoded = DecodeFileNameCandidate(raw);
+        return SanitizeFileName(decoded);
+    }
+
+    public static string? ExtractFileNameFromRawContentDisposition(string? rawHeader)
+    {
+        if (string.IsNullOrWhiteSpace(rawHeader))
+            return null;
+
+        string? raw = null;
+        var starMatch = RawFileNameStarRegex.Match(rawHeader);
+        if (starMatch.Success)
+        {
+            raw = starMatch.Groups[1].Value;
+        }
+        else
+        {
+            var plainMatch = RawFileNameRegex.Match(rawHeader);
+            if (plainMatch.Success)
+            {
+                raw = plainMatch.Groups[1].Value;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(raw))
+            return null;
+
+        return SanitizeFileName(DecodeFileNameCandidate(raw));
+    }
+
+    public static string DecodeFileNameCandidate(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return string.Empty;
+
+        string value = raw.Trim();
+        if (value.Length >= 2 && value[0] == '"' && value[^1] == '"')
+        {
+            value = value[1..^1].Replace("\\\"", "\"").Replace("\\\\", "\\");
+        }
+
+        // RFC 5987 ext-value: charset'lang'percent-encoded-value
+        var rfc5987 = Rfc5987ValueRegex.Match(value);
+        if (rfc5987.Success)
+        {
+            string charset = rfc5987.Groups[1].Value.Trim();
+            string encoded = rfc5987.Groups[2].Value.Trim();
+            value = DecodePercentEncodedBytes(encoded, ResolveEncoding(charset));
+            return TryFixLatin1Utf8Mojibake(value);
+        }
+
+        value = DecodeRfc2047(value);
+
+        if (PercentEncodedRegex.IsMatch(value))
+        {
+            try
+            {
+                value = Uri.UnescapeDataString(value);
+            }
+            catch
+            {
+                // Keep value as-is on malformed percent escapes
+            }
+        }
+
+        return TryFixLatin1Utf8Mojibake(value);
+    }
+
+    public static string DecodeRfc2047(string input)
+    {
+        if (string.IsNullOrEmpty(input) || !input.Contains("=?", StringComparison.Ordinal))
+            return input;
+
+        string collapsed = Rfc2047AdjacentSpaceRegex.Replace(input, string.Empty);
+        return Rfc2047WordRegex.Replace(collapsed, match =>
+        {
+            try
+            {
+                var encoding = ResolveEncoding(match.Groups[1].Value);
+                string mode = match.Groups[2].Value;
+                string payload = match.Groups[3].Value;
+
+                byte[] bytes = string.Equals(mode, "B", StringComparison.OrdinalIgnoreCase)
+                    ? Convert.FromBase64String(payload)
+                    : DecodeQuotedPrintableHeader(payload);
+
+                return encoding.GetString(bytes);
+            }
+            catch
+            {
+                return match.Value;
+            }
+        });
+    }
+
+    public static string TryFixLatin1Utf8Mojibake(string input)
+    {
+        if (string.IsNullOrEmpty(input))
+            return input;
+
+        bool hasHighByte = false;
+        foreach (char ch in input)
+        {
+            if (ch > 0xFF)
+                return input;
+            if (ch >= 0x80)
+                hasHighByte = true;
+        }
+
+        if (!hasHighByte)
+            return input;
+
         try
         {
-            raw = Uri.UnescapeDataString(raw);
+            byte[] bytes = Encoding.Latin1.GetBytes(input);
+            return StrictUtf8.GetString(bytes);
+        }
+        catch (DecoderFallbackException)
+        {
+            return input;
+        }
+    }
+
+    private static string DecodePercentEncodedBytes(string input, Encoding encoding)
+    {
+        var bytes = new List<byte>(input.Length);
+        for (int i = 0; i < input.Length; i++)
+        {
+            if (input[i] == '%' && i + 2 < input.Length &&
+                TryParseHexByte(input[i + 1], input[i + 2], out byte b))
+            {
+                bytes.Add(b);
+                i += 2;
+            }
+            else if (input[i] <= 0xFF)
+            {
+                bytes.Add((byte)input[i]);
+            }
+            else
+            {
+                bytes.AddRange(encoding.GetBytes(input[i].ToString()));
+            }
+        }
+
+        return encoding.GetString(bytes.ToArray());
+    }
+
+    private static byte[] DecodeQuotedPrintableHeader(string input)
+    {
+        var bytes = new List<byte>(input.Length);
+        for (int i = 0; i < input.Length; i++)
+        {
+            char c = input[i];
+            if (c == '_')
+            {
+                bytes.Add((byte)' ');
+            }
+            else if (c == '=' && i + 2 < input.Length &&
+                     TryParseHexByte(input[i + 1], input[i + 2], out byte b))
+            {
+                bytes.Add(b);
+                i += 2;
+            }
+            else
+            {
+                bytes.Add((byte)c);
+            }
+        }
+
+        return bytes.ToArray();
+    }
+
+    private static bool TryParseHexByte(char hi, char lo, out byte value)
+    {
+        int h = Uri.FromHex(hi);
+        int l = Uri.FromHex(lo);
+        if (h < 0 || l < 0)
+        {
+            value = 0;
+            return false;
+        }
+        value = (byte)((h << 4) | l);
+        return true;
+    }
+
+    private static Encoding ResolveEncoding(string charset)
+    {
+        if (string.IsNullOrWhiteSpace(charset))
+            return Encoding.UTF8;
+
+        try
+        {
+            return Encoding.GetEncoding(charset.Trim());
         }
         catch
         {
-            // Ignore malformed escapes
+            return Encoding.UTF8;
         }
-
-        return SanitizeFileName(raw);
     }
 
     public static string ResolveFileName(
@@ -268,7 +498,7 @@ public sealed class HttpMetadataProber
         string? candidate = !string.IsNullOrWhiteSpace(contentDispositionFileName)
             ? contentDispositionFileName
             : !string.IsNullOrWhiteSpace(suggestedFileName)
-                ? SanitizeFileName(suggestedFileName)
+                ? SanitizeFileName(DecodeFileNameCandidate(suggestedFileName))
                 : null;
 
         if (string.IsNullOrWhiteSpace(candidate) && Uri.TryCreate(finalUrl, UriKind.Absolute, out var uri))
@@ -276,8 +506,7 @@ public sealed class HttpMetadataProber
             var seg = uri.Segments.LastOrDefault()?.Trim('/');
             if (!string.IsNullOrWhiteSpace(seg))
             {
-                try { seg = Uri.UnescapeDataString(seg); } catch { }
-                candidate = SanitizeFileName(seg);
+                candidate = SanitizeFileName(DecodeFileNameCandidate(seg));
             }
         }
 
@@ -305,7 +534,7 @@ public sealed class HttpMetadataProber
             cleaned = cleaned.Replace(ch, '_');
         }
 
-        cleaned = cleaned.Trim();
+        cleaned = cleaned.Trim().Normalize(NormalizationForm.FormC);
         return string.IsNullOrWhiteSpace(cleaned) ? null : cleaned;
     }
 

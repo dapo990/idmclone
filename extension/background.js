@@ -72,7 +72,7 @@ async function sendViaNativeHost(payload) {
 
 async function sendViaHttpBridge(payload, settings) {
   const url = `http://127.0.0.1:${settings.bridgePort}/capture`;
-  const headers = { "Content-Type": "application/json" };
+  const headers = { "Content-Type": "application/json; charset=utf-8" };
   if (settings.bridgeToken) {
     headers["X-IdmClone-Token"] = settings.bridgeToken;
   }
