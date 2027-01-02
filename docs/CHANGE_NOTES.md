@@ -1,7 +1,7 @@
 # IDM Clone — Change Notes & Quick-Resume Snapshot
 
 ## Quick-Resume Snapshot
-- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.12** Complete & Live-Verified (`dist/`, 62/62 tests, Synced `OverallProgressBar.Value` and main grid `ProgressPercent` with `DisplayProgressPercent`, and marked `SegmentStatus.Error` on final HLS segment retry failure). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` + tự động commit/push Git & GitHub Release mỗi khi có thay đổi code**.)*
+- **Status**: **ACTIVE EDITION: Standard C# WPF Edition V2.0.14** Complete & Live-Verified (`dist/`, 70/70 tests, auto-sync Windows startup path on launch & release build, verify exe existence in `StartupManager.IsEnabled()`, respect Task Manager disable). *(Standing User Directive: chỉ làm việc với bản C# WPF, bỏ qua `rust-idm/` / `dist-rust/`, **luôn nâng version (`-Bump patch|minor|major`) + build lại `dist/` + tự động commit/push Git & GitHub Release mỗi khi có thay đổi code**.)*
 - **Git Branch / Context**: Initial `master`/`main` repository in `d:\IDM clone`.
 - **Toolchain Note**:
   - **C# (.NET 8 — Active)**: `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe` (8.0.428). Persistence at `%LOCALAPPDATA%\IdmClone\idmclone.db`.
@@ -26,6 +26,24 @@
 ---
 
 ## Chronological Change Log
+
+### 2027-01-02 — C# Edition V2.0.14 (Auto-Sync Windows Startup Path & Verify Exe Existence)
+- **Files Touched**:
+  - `src/IdmClone.Core/Bridge/StartupManager.cs` — Added `ExtractExecutablePath`, `GetRegisteredExecutablePath`, `IsApprovedInTaskManager`, and `SyncIfEnabled`; updated `IsEnabled()` to verify the registered `.exe` actually exists on disk; guarded `SetStartupApprovedEnabled` with `OperatingSystem.IsWindows()` (zero `CA1416` warnings).
+  - `src/IdmClone.App/App.xaml.cs` — Called `StartupManager.SyncIfEnabled(_downloadManager.Settings.StartWithWindows)` on startup so moving/upgrading the versioned portable EXE automatically repairs `HKCU\...\Run\IdmClone` while respecting Task Manager disables.
+  - `src/IdmClone.App/Views/OptionsWindow.xaml.cs` — Changed startup checkbox initialization from `StartupManager.IsEnabled() || s.StartWithWindows` to `StartupManager.IsEnabled()` so UI reflects real registry & disk state.
+  - `scripts/build-release.ps1` — Auto-refreshes `HKCU\...\Run\IdmClone` when it points to a versioned portable EXE in `dist/` after each release build.
+  - `tests/IdmClone.Core.Tests/StartupManagerTests.cs`, `tests/IdmClone.Core.Tests/CoreIntegrationTests.cs` — Added tests covering path parsing, missing-exe detection, stale-path self-healing, Task Manager disable preservation, and clean disable; updated round-trip test to use a real temp file.
+  - `src/IdmClone.App/IdmClone.App.csproj`, `src/IdmClone.Core/Bridge/LocalBridgeServer.cs`, `src/IdmClone.App/Localization/Strings.{vi,en}.xaml`, `extension/manifest.json` — Bumped version to **`2.0.14`**.
+- **Why / Root Cause**: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\IdmClone` still pointed to deleted `D:\IDM clone\dist\IdmClone-v2.0.12-win-x64-portable.exe --minimized`, so Windows silently skipped auto-starting IDM Clone after upgrading to `v2.0.13` while Options falsely displayed it as enabled.
+- **Verification**:
+  - `scripts/build-release.ps1`: **70/70** Release tests passed (`0 warnings`), built `IdmClone-v2.0.14-win-x64-portable.exe` (`69.5 MB`), `IdmClone-v2.0.14-win-x64-setup.exe` (`49.56 MB`), `IdmClone-v2.0.14-win-x64-setup-patch.zip` (`0.35 MB`), and `IdmClone-v2.0.13-to-v2.0.14-win-x64-portable.binpatch` (`0.2 MB`).
+  - Live E2E (`IdmClone-v2.0.14-win-x64-portable.exe --minimized`, `$env:DOTNET_ROOT=""`): simulated stale `v2.0.12` Run entry -> launched `v2.0.14` -> `/health` `{"ok":true,"version":"2.0.14","port":19742}` -> `Run\IdmClone` self-healed to `"D:\IDM clone\dist\IdmClone-v2.0.14-win-x64-portable.exe" --minimized`, `TARGET_EXISTS=True`, `STARTUP_APPROVED=02-00-00-00-00-00-00-00-00-00-00-00`.
+
+### 2027-01-01 — C# Edition V2.0.13 (StartupManager Sync with StartupApproved Run)
+- **Files Touched**:
+  - `src/IdmClone.Core/Bridge/StartupManager.cs` — Synchronized `IsEnabled()` with `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run` (checking disabled bit `0x01`), created the subkey via `CreateSubKey` when enabling (`0x02`), and removed the approval entry when disabling.
+- **Verification**: `dotnet test IdmClone.sln` passed (62/62).
 
 ### 2027-01-01 — C# Edition V2.0.12 (Progress Bar Sync & HLS Final Retry Error Status)
 - **Files Touched**:

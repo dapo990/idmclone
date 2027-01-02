@@ -68,6 +68,7 @@ public partial class App : System.Windows.Application
         }
         ThemeManager.Apply(activeTheme);
         NativeHostInstaller.TryAutoRegisterDefault(out _);
+        StartupManager.SyncIfEnabled(_downloadManager.Settings.StartWithWindows);
         IdmClone.App.Views.OptionsWindow.SyncEmbeddedExtensionToLocalAppData();
 
         _bridgeServer = new LocalBridgeServer(

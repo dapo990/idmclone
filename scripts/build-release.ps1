@@ -200,6 +200,21 @@ if (Test-Path $EmbeddedExtZip) {
     Remove-Item $EmbeddedExtZip -Force
 }
 
+# Auto-refresh HKCU Run\IdmClone if it points to a versioned portable EXE in this dist folder
+try {
+    $runKeyPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+    $runVal = (Get-ItemProperty -Path $runKeyPath -Name "IdmClone" -ErrorAction SilentlyContinue).IdmClone
+    if (-not [string]::IsNullOrWhiteSpace($runVal)) {
+        $distEscaped = [regex]::Escape($DistDir.TrimEnd('\', '/'))
+        if ($runVal -match "^`"?$distEscaped\\IdmClone-v[0-9]+\.[0-9]+\.[0-9]+-win-x64-portable\.exe`"?") {
+            Set-ItemProperty -Path $runKeyPath -Name "IdmClone" -Value "`"$PortableExePath`" --minimized"
+            Write-Host "  Updated Windows startup entry -> $PortableExePath --minimized" -ForegroundColor DarkCyan
+        }
+    }
+} catch {
+    Write-Warning "Could not refresh HKCU Run\IdmClone entry: $($_.Exception.Message)"
+}
+
 Write-Host ""
 Write-Host "=== Release Build Complete (Latest Only) ===" -ForegroundColor Green
 $allArtifacts = @($PortableExePath, $SetupPath, $SetupPatchZipPath)

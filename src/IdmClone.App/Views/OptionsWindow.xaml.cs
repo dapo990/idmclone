@@ -63,7 +63,7 @@ public partial class OptionsWindow : Window
         RefreshFfmpegStatus();
         RefreshAutoRegStatus();
 
-        StartWithWindowsCheck.IsChecked = StartupManager.IsEnabled() || s.StartWithWindows;
+        StartWithWindowsCheck.IsChecked = StartupManager.IsEnabled();
         LoadCompletionUiFromSettings(s);
 
         _manager.SettingsChanged += OnManagerSettingsChanged;

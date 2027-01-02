@@ -274,12 +274,14 @@ public sealed class CoreIntegrationTests : IDisposable
     public void StartupManager_EnableCheckDisable_RoundTripsCleanly()
     {
         const string testValueName = "IdmClone_UnitTest_Temp";
+        string tempExe = Path.Combine(Path.GetTempPath(), $"IdmClone_RoundTrip_{Guid.NewGuid():N}.exe");
+        File.WriteAllText(tempExe, "test");
         try
         {
             StartupManager.SetEnabled(false, valueName: testValueName);
             Assert.False(StartupManager.IsEnabled(testValueName));
 
-            StartupManager.SetEnabled(true, @"C:\Temp\IdmClone.App.exe", testValueName);
+            StartupManager.SetEnabled(true, tempExe, testValueName);
             Assert.True(StartupManager.IsEnabled(testValueName));
 
             StartupManager.SetEnabled(false, valueName: testValueName);
@@ -288,6 +290,7 @@ public sealed class CoreIntegrationTests : IDisposable
         finally
         {
             StartupManager.SetEnabled(false, valueName: testValueName);
+            try { File.Delete(tempExe); } catch { }
         }
     }
 

@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- App & MainWindow -->
-    <sys:String x:Key="Loc_AppTitle">IDM Clone v2.0.13 - Trình Quản Lý Tải Xuống</sys:String>
+    <sys:String x:Key="Loc_AppTitle">IDM Clone v2.0.14 - Trình Quản Lý Tải Xuống</sys:String>
     <sys:String x:Key="Loc_Menu_Tasks">_Tác vụ</sys:String>
     <sys:String x:Key="Loc_Menu_AddNew">Thêm _liên kết tải mới...</sys:String>
     <sys:String x:Key="Loc_Menu_Exit">_Thoát</sys:String>
@@ -269,7 +269,7 @@
 
     <sys:String x:Key="Loc_Msg_ConfirmDeleteFile">Xóa {0} mục đã chọn VÀ xóa luôn tệp đã tải trên ổ đĩa?</sys:String>
     <sys:String x:Key="Loc_Msg_ConfirmTitle">Xác nhận xóa</sys:String>
-    <sys:String x:Key="Loc_Msg_About">IDM Clone v2.0.13&#x0a;Trình quản lý tải xuống đa luồng HTTP/HLS tích hợp Chrome &amp; Edge.&#x0a;Phát triển trên .NET 8 WPF.</sys:String>
+    <sys:String x:Key="Loc_Msg_About">IDM Clone v2.0.14&#x0a;Trình quản lý tải xuống đa luồng HTTP/HLS tích hợp Chrome &amp; Edge.&#x0a;Phát triển trên .NET 8 WPF.</sys:String>
 
     <!-- Updater (GitHub Releases) -->
     <sys:String x:Key="Loc_Menu_CheckUpdate">_Kiểm tra cập nhật...</sys:String>
